@@ -2,7 +2,7 @@ import { useRef, useState, type ChangeEvent } from 'react';
 import { Download, Eye, EyeOff, Upload, X } from 'lucide-react';
 import { PROVIDER_DEFAULTS } from '@/lib/ai';
 import type { Dictionary } from '@/lib/i18n';
-import type { AiProvider, Conversation, Language, UserSettings } from '@/types/loxai';
+import type { AiProvider, Conversation, Language, ThemeMode, UserSettings } from '@/types/loxai';
 
 export function RenameModal({
   conversation,
@@ -21,11 +21,11 @@ export function RenameModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-center bg-foreground/30 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4 backdrop-blur-xs"
       onMouseDown={onClose}
     >
       <div
-        className="w-full max-w-sm rounded-2xl border border-border bg-card p-5 shadow-xl"
+        className="w-full max-w-sm rounded-2xl border border-border bg-popover p-5 shadow-xl"
         onMouseDown={(e) => e.stopPropagation()}
       >
         <h2 className="text-base font-semibold text-foreground">{t.renameTitle}</h2>
@@ -40,7 +40,7 @@ export function RenameModal({
             if (e.key === 'Enter' && title.trim()) onSave(title.trim());
             if (e.key === 'Escape') onClose();
           }}
-          className="mt-3 h-10 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+          className="mt-3 h-10 w-full rounded-xl border border-border bg-black/[0.03] dark:bg-white/[0.04] px-3 text-sm text-foreground focus:border-primary focus:outline-none"
         />
         <div className="mt-4 flex justify-end gap-2">
           <button
@@ -79,11 +79,11 @@ export function DeleteModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-center bg-foreground/30 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4 backdrop-blur-xs"
       onMouseDown={onClose}
     >
       <div
-        className="w-full max-w-sm rounded-2xl border border-border bg-card p-5 shadow-xl"
+        className="w-full max-w-sm rounded-2xl border border-border bg-popover p-5 shadow-xl"
         onMouseDown={(e) => e.stopPropagation()}
       >
         <h2 className="text-base font-semibold text-foreground">{t.deleteConfirmTitle}</h2>
@@ -168,11 +168,11 @@ export function SettingsModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-center bg-foreground/35 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 grid place-items-center bg-black/55 p-4 backdrop-blur-xs"
       onMouseDown={onClose}
     >
       <div
-        className="lox-scroll max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-2xl"
+        className="lox-scroll max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-popover p-6 shadow-2xl"
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
@@ -197,7 +197,7 @@ export function SettingsModal({
               {t.profileSection}
             </h3>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-3">
               <div>
                 <label className="mb-1 block text-xs font-medium text-foreground">
                   {t.displayName}
@@ -208,8 +208,27 @@ export function SettingsModal({
                   onChange={(e) =>
                     onUpdateSettings({ ...settings, userName: e.target.value })
                   }
-                  className="h-9 w-full rounded-xl border border-border bg-background px-3 text-xs text-foreground focus:border-primary focus:outline-none"
+                  className="h-9 w-full rounded-xl border border-border bg-black/[0.03] dark:bg-white/[0.04] px-3 text-xs text-foreground focus:border-primary focus:outline-none"
                 />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-foreground">
+                  {t.themeLabel}
+                </label>
+                <select
+                  value={settings.theme}
+                  onChange={(e) =>
+                    onUpdateSettings({
+                      ...settings,
+                      theme: e.target.value as ThemeMode,
+                    })
+                  }
+                  className="h-9 w-full rounded-xl border border-border bg-black/[0.03] dark:bg-white/[0.04] px-3 text-xs text-foreground focus:border-primary focus:outline-none"
+                >
+                  <option value="light">{t.themeLight}</option>
+                  <option value="dark">{t.themeDark}</option>
+                </select>
               </div>
 
               <div>
@@ -224,7 +243,7 @@ export function SettingsModal({
                       language: e.target.value as Language,
                     })
                   }
-                  className="h-9 w-full rounded-xl border border-border bg-background px-3 text-xs text-foreground focus:border-primary focus:outline-none"
+                  className="h-9 w-full rounded-xl border border-border bg-black/[0.03] dark:bg-white/[0.04] px-3 text-xs text-foreground focus:border-primary focus:outline-none"
                 >
                   <option value="tr">Türkçe</option>
                   <option value="en">English</option>
@@ -232,7 +251,7 @@ export function SettingsModal({
               </div>
             </div>
 
-            <label className="flex cursor-pointer items-start justify-between gap-3 rounded-xl border border-border bg-background p-3">
+            <label className="flex cursor-pointer items-start justify-between gap-3 rounded-xl border border-border bg-black/[0.03] dark:bg-white/[0.04] p-3">
               <div>
                 <div className="text-xs font-medium text-foreground">{t.guestModeLabel}</div>
                 <div className="mt-0.5 text-[11px] text-muted-foreground">{t.guestModeDesc}</div>
@@ -269,7 +288,7 @@ export function SettingsModal({
                       model: PROVIDER_DEFAULTS[nextProvider].defaultModel,
                     });
                   }}
-                  className="h-9 w-full rounded-xl border border-border bg-background px-3 text-xs text-foreground focus:border-primary focus:outline-none"
+                  className="h-9 w-full rounded-xl border border-border bg-black/[0.03] dark:bg-white/[0.04] px-3 text-xs text-foreground focus:border-primary focus:outline-none"
                 >
                   {(Object.keys(PROVIDER_DEFAULTS) as AiProvider[]).map((key) => (
                     <option key={key} value={key}>
@@ -290,7 +309,7 @@ export function SettingsModal({
                   onChange={(e) =>
                     onUpdateSettings({ ...settings, model: e.target.value })
                   }
-                  className="h-9 w-full rounded-xl border border-border bg-background px-3 font-mono text-xs text-foreground focus:border-primary focus:outline-none"
+                  className="h-9 w-full rounded-xl border border-border bg-black/[0.03] dark:bg-white/[0.04] px-3 font-mono text-xs text-foreground focus:border-primary focus:outline-none"
                 />
                 <datalist id="loxai-model-options">
                   {providerInfo.models.map((m) => (
@@ -312,7 +331,7 @@ export function SettingsModal({
                   onChange={(e) =>
                     onUpdateSettings({ ...settings, customEndpoint: e.target.value })
                   }
-                  className="h-9 w-full rounded-xl border border-border bg-background px-3 font-mono text-xs text-foreground focus:border-primary focus:outline-none"
+                  className="h-9 w-full rounded-xl border border-border bg-black/[0.03] dark:bg-white/[0.04] px-3 font-mono text-xs text-foreground focus:border-primary focus:outline-none"
                 />
               </div>
             )}
@@ -330,7 +349,7 @@ export function SettingsModal({
                     onChange={(e) =>
                       onUpdateSettings({ ...settings, apiKey: e.target.value })
                     }
-                    className="h-9 w-full rounded-xl border border-border bg-background pl-3 pr-9 font-mono text-xs text-foreground focus:border-primary focus:outline-none"
+                    className="h-9 w-full rounded-xl border border-border bg-black/[0.03] dark:bg-white/[0.04] pl-3 pr-9 font-mono text-xs text-foreground focus:border-primary focus:outline-none"
                   />
                   <button
                     type="button"
@@ -355,7 +374,7 @@ export function SettingsModal({
                 onChange={(e) =>
                   onUpdateSettings({ ...settings, customSystemPrompt: e.target.value })
                 }
-                className="w-full resize-none rounded-xl border border-border bg-background p-2.5 text-xs text-foreground focus:border-primary focus:outline-none"
+                className="w-full resize-none rounded-xl border border-border bg-black/[0.03] dark:bg-white/[0.04] p-2.5 text-xs text-foreground focus:border-primary focus:outline-none"
               />
             </div>
           </section>
@@ -371,7 +390,7 @@ export function SettingsModal({
                 type="button"
                 onClick={handleExport}
                 disabled={conversations.length === 0}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background px-3 py-2 text-xs font-medium text-foreground hover:bg-secondary disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-black/[0.03] dark:bg-white/[0.04] px-3 py-2 text-xs font-medium text-foreground hover:bg-secondary disabled:opacity-40"
               >
                 <Download className="size-3.5" />
                 {t.exportChats}
@@ -387,7 +406,7 @@ export function SettingsModal({
               <button
                 type="button"
                 onClick={() => importRef.current?.click()}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background px-3 py-2 text-xs font-medium text-foreground hover:bg-secondary"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-black/[0.03] dark:bg-white/[0.04] px-3 py-2 text-xs font-medium text-foreground hover:bg-secondary"
               >
                 <Upload className="size-3.5" />
                 {t.importChats}
@@ -428,11 +447,11 @@ export function ImageLightbox({
 
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-center bg-foreground/70 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4 backdrop-blur-sm"
       onMouseDown={onClose}
     >
       <div
-        className="relative max-w-2xl rounded-2xl border border-border bg-card p-3 shadow-2xl"
+        className="relative max-w-2xl rounded-2xl border border-border bg-popover p-3 shadow-2xl"
         onMouseDown={(e) => e.stopPropagation()}
       >
         <img

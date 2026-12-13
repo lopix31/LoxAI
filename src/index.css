@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:is(.dark *));
+
 @theme inline {
   --font-display: "Instrument Serif", Georgia, serif;
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
@@ -37,28 +39,60 @@
 
 :root {
   --radius: 0.75rem;
-  --background: oklch(0.985 0.012 85);
-  --foreground: oklch(0.2 0.02 50);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2 0.02 50);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.2 0.02 50);
-  --primary: oklch(0.6 0.19 38);
-  --primary-foreground: oklch(0.99 0.01 85);
-  --secondary: oklch(0.95 0.02 80);
-  --secondary-foreground: oklch(0.2 0.02 50);
-  --muted: oklch(0.95 0.02 80);
-  --muted-foreground: oklch(0.5 0.03 60);
-  --accent: oklch(0.95 0.02 80);
-  --accent-foreground: oklch(0.2 0.02 50);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.985 0.01 85);
-  --border: oklch(0.9 0.02 80);
-  --input: oklch(0.9 0.02 80);
-  --ring: oklch(0.6 0.19 38);
-  --sidebar: oklch(0.968 0.014 84);
-  --sidebar-foreground: oklch(0.2 0.02 50);
-  --sidebar-border: oklch(0.9 0.02 80);
+  --background: #d8ff5e;
+  --foreground: #111806;
+  --card: rgba(255, 255, 255, 0.88);
+  --card-foreground: #111806;
+  --popover: #ffffff;
+  --popover-foreground: #111806;
+  --primary: #182705;
+  --primary-foreground: #ccff4d;
+  --secondary: rgba(255, 255, 255, 0.62);
+  --secondary-foreground: #111806;
+  --muted: rgba(255, 255, 255, 0.55);
+  --muted-foreground: #3e521b;
+  --accent: rgba(183, 255, 42, 0.35);
+  --accent-foreground: #111806;
+  --destructive: #c82333;
+  --destructive-foreground: #ffffff;
+  --border: rgba(24, 39, 5, 0.14);
+  --input: rgba(24, 39, 5, 0.16);
+  --ring: #254800;
+  --sidebar: rgba(245, 255, 212, 0.82);
+  --sidebar-foreground: #111806;
+  --sidebar-border: rgba(24, 39, 5, 0.12);
+  --code-inline-fg: #1d3c00;
+  --scroll-thumb: rgba(24, 39, 5, 0.25);
+  --scroll-thumb-hover: rgba(24, 39, 5, 0.42);
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #070a04;
+  --foreground: #f4fbe8;
+  --card: rgba(17, 23, 11, 0.88);
+  --card-foreground: #f4fbe8;
+  --popover: #131a0d;
+  --popover-foreground: #f4fbe8;
+  --primary: #b7ff2a;
+  --primary-foreground: #090e03;
+  --secondary: rgba(183, 255, 42, 0.08);
+  --secondary-foreground: #f4fbe8;
+  --muted: rgba(183, 255, 42, 0.08);
+  --muted-foreground: #9fb386;
+  --accent: rgba(183, 255, 42, 0.16);
+  --accent-foreground: #f4fbe8;
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --border: rgba(183, 255, 42, 0.18);
+  --input: rgba(183, 255, 42, 0.2);
+  --ring: #b7ff2a;
+  --sidebar: rgba(10, 14, 6, 0.9);
+  --sidebar-foreground: #f4fbe8;
+  --sidebar-border: rgba(183, 255, 42, 0.14);
+  --code-inline-fg: #c9ff5c;
+  --scroll-thumb: rgba(183, 255, 42, 0.24);
+  --scroll-thumb-hover: rgba(183, 255, 42, 0.45);
 }
 
 @layer base {
@@ -94,9 +128,16 @@
 
 .editorial-backdrop {
   background:
-    radial-gradient(circle at 82% 12%, oklch(0.6 0.19 38 / 0.055), transparent 36%),
-    radial-gradient(circle at 18% 88%, oklch(0.75 0.12 75 / 0.08), transparent 40%),
-    var(--color-background);
+    radial-gradient(circle at 80% 14%, rgba(183, 255, 42, 0.9), transparent 44%),
+    radial-gradient(circle at 14% 86%, rgba(154, 255, 0, 0.72), transparent 48%),
+    linear-gradient(135deg, #e7ff96 0%, #c8ff3d 52%, #dcff6e 100%);
+}
+
+.dark .editorial-backdrop {
+  background:
+    radial-gradient(circle at 82% 16%, rgba(183, 255, 42, 0.24), transparent 40%),
+    radial-gradient(circle at 16% 86%, rgba(145, 255, 0, 0.16), transparent 46%),
+    linear-gradient(135deg, #0b1106 0%, #060903 68%, #0d1506 100%);
 }
 
 /* Refined scrollbar */
@@ -110,12 +151,12 @@
 }
 
 .lox-scroll::-webkit-scrollbar-thumb {
-  background: oklch(0.82 0.02 70);
+  background: var(--scroll-thumb);
   border-radius: 999px;
 }
 
 .lox-scroll::-webkit-scrollbar-thumb:hover {
-  background: oklch(0.7 0.03 60);
+  background: var(--scroll-thumb-hover);
 }
 
 /* Shimmer text for assistant thinking state */
@@ -264,7 +305,7 @@
   border-radius: 0.35rem;
   background: var(--color-secondary);
   border: 1px solid var(--color-border);
-  color: oklch(0.45 0.16 35);
+  color: var(--code-inline-fg);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -7,6 +7,7 @@ const TOKENS_KEY = 'loxai_token_usage_v1';
 
 export const DEFAULT_SETTINGS: UserSettings = {
   language: 'tr',
+  theme: 'light',
   provider: 'pollinations',
   apiKey: '',
   customEndpoint: '',

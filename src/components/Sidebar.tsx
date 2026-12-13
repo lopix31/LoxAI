@@ -149,13 +149,13 @@ export function Sidebar({
           type="button"
           aria-label="Menüyü kapat"
           onClick={onClose}
-          className="fixed inset-0 z-30 bg-foreground/25 backdrop-blur-[2px] md:hidden"
+          className="fixed inset-0 z-30 bg-black/45 backdrop-blur-[2px] md:hidden"
         />
       )}
 
       <aside
         aria-label="Sohbet listesi"
-        className={`fixed inset-y-0 left-0 z-40 flex w-[284px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar transition-transform duration-200 md:static md:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-[284px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar backdrop-blur-xl transition-transform duration-200 md:static md:translate-x-0 ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
       >

@@ -60,6 +60,11 @@ export interface Dictionary {
   guestModeLabel: string;
   guestModeDesc: string;
   languageLabel: string;
+  themeLabel: string;
+  themeLight: string;
+  themeDark: string;
+  toggleToLight: string;
+  toggleToDark: string;
   aiSection: string;
   providerLabel: string;
   modelLabel: string;
@@ -129,6 +134,11 @@ export const dictionaries: Record<Language, Dictionary> = {
     guestModeLabel: 'Geçici sohbet modu (Misafir)',
     guestModeDesc: 'Açıkken yeni sohbetler tarayıcı belleğine kaydedilmez.',
     languageLabel: 'Arayüz dili',
+    themeLabel: 'Görünüm modu',
+    themeLight: 'Açık (Neon Lime)',
+    themeDark: 'Koyu (Obsidian Lime)',
+    toggleToLight: 'Açık moda geç',
+    toggleToDark: 'Koyu moda geç',
     aiSection: 'Model ve Sağlayıcı',
     providerLabel: 'Yapay zeka sağlayıcısı',
     modelLabel: 'Model adı',
@@ -236,6 +246,11 @@ export const dictionaries: Record<Language, Dictionary> = {
     guestModeLabel: 'Guest mode (Do not save)',
     guestModeDesc: 'When enabled, conversations are not persisted to browser storage.',
     languageLabel: 'Interface language',
+    themeLabel: 'Appearance',
+    themeLight: 'Light (Neon Lime)',
+    themeDark: 'Dark (Obsidian Lime)',
+    toggleToLight: 'Switch to light mode',
+    toggleToDark: 'Switch to dark mode',
     aiSection: 'Model & Provider',
     providerLabel: 'AI Provider',
     modelLabel: 'Model ID',

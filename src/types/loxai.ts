@@ -2,6 +2,8 @@ export type ChatMode = 'companion' | 'coding' | 'image';
 
 export type Language = 'tr' | 'en';
 
+export type ThemeMode = 'light' | 'dark';
+
 export type AiProvider = 'pollinations' | 'openai' | 'openrouter' | 'gemini' | 'custom';
 
 export interface Attachment {
@@ -38,6 +40,7 @@ export interface Conversation {
 
 export interface UserSettings {
   language: Language;
+  theme: ThemeMode;
   provider: AiProvider;
   apiKey: string;
   customEndpoint: string;

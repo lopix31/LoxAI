@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Menu, SlidersHorizontal, Sparkles } from 'lucide-react';
+import { Menu, Moon, SlidersHorizontal, Sparkles, Sun } from 'lucide-react';
 import { Composer } from '@/components/Composer';
 import { MessageList } from '@/components/MessageList';
 import { DeleteModal, ImageLightbox, RenameModal, SettingsModal } from '@/components/Modals';
@@ -57,6 +57,7 @@ export default function App() {
 
   useEffect(() => {
     saveSettings(settings);
+    document.documentElement.classList.toggle('dark', settings.theme === 'dark');
   }, [settings]);
 
   useEffect(() => {
@@ -338,17 +339,38 @@ export default function App() {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setSettingsOpen(true)}
-            className="inline-flex shrink-0 items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-foreground shadow-2xs transition-colors hover:bg-secondary"
-          >
-            <span className="size-2 rounded-full bg-emerald-500" />
-            <span className="hidden font-mono text-[11px] text-muted-foreground sm:inline">
-              {settings.model}
-            </span>
-            <SlidersHorizontal className="size-3.5 text-muted-foreground" />
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                setSettings((prev) => ({
+                  ...prev,
+                  theme: prev.theme === 'dark' ? 'light' : 'dark',
+                }))
+              }
+              aria-label={settings.theme === 'dark' ? t.toggleToLight : t.toggleToDark}
+              title={settings.theme === 'dark' ? t.toggleToLight : t.toggleToDark}
+              className="grid size-9 place-items-center rounded-full border border-border bg-card text-foreground shadow-2xs transition-colors hover:bg-secondary"
+            >
+              {settings.theme === 'dark' ? (
+                <Sun className="size-4 text-primary" />
+              ) : (
+                <Moon className="size-4 text-foreground" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+              className="inline-flex shrink-0 items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-foreground shadow-2xs transition-colors hover:bg-secondary"
+            >
+              <span className="size-2 rounded-full bg-emerald-500" />
+              <span className="hidden font-mono text-[11px] text-muted-foreground sm:inline">
+                {settings.model}
+              </span>
+              <SlidersHorizontal className="size-3.5 text-muted-foreground" />
+            </button>
+          </div>
         </header>
 
         <MessageList
