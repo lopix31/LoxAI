@@ -1,1 +1,0 @@
-{"root":["./src/app.tsx","./src/main.tsx","./src/components/composer.tsx","./src/components/loxlogo.tsx","./src/components/markdownrenderer.tsx","./src/components/messagelist.tsx","./src/components/modals.tsx","./src/components/sidebar.tsx","./src/lib/ai.ts","./src/lib/i18n.ts","./src/lib/storage.ts","./src/types/loxai.ts"],"version":"5.9.3"}
