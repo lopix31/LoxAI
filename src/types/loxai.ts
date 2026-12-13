@@ -6,6 +6,13 @@ export type ThemeMode = 'light' | 'dark';
 
 export type AiProvider = 'pollinations' | 'openai' | 'openrouter' | 'gemini' | 'custom';
 
+export type ImageEngine =
+  | 'pollinations-free'
+  | 'gemini-nano-banana'
+  | 'gemini-nano-banana-pro'
+  | 'pollinations-nano-banana-3'
+  | 'pollinations-nano-banana-2.1';
+
 export interface Attachment {
   id: string;
   name: string;
@@ -45,6 +52,9 @@ export interface UserSettings {
   apiKey: string;
   customEndpoint: string;
   model: string;
+  imageEngine: ImageEngine;
+  geminiImageKey: string;
+  pollinationsKey: string;
   customSystemPrompt: string;
   guestMode: boolean;
   userName: string;

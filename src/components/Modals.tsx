@@ -1,8 +1,8 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import { Download, Eye, EyeOff, Upload, X } from 'lucide-react';
-import { PROVIDER_DEFAULTS } from '@/lib/ai';
+import { IMAGE_ENGINES, PROVIDER_DEFAULTS } from '@/lib/ai';
 import type { Dictionary } from '@/lib/i18n';
-import type { AiProvider, Conversation, Language, ThemeMode, UserSettings } from '@/types/loxai';
+import type { AiProvider, Conversation, ImageEngine, Language, ThemeMode, UserSettings } from '@/types/loxai';
 
 export function RenameModal({
   conversation,
@@ -360,6 +360,66 @@ export function SettingsModal({
                   </button>
                 </div>
                 <p className="mt-1 text-[11px] text-muted-foreground">{t.apiKeyHint}</p>
+              </div>
+            )}
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-foreground">
+                {t.imageEngineLabel}
+              </label>
+              <select
+                value={settings.imageEngine}
+                onChange={(e) =>
+                  onUpdateSettings({
+                    ...settings,
+                    imageEngine: e.target.value as ImageEngine,
+                  })
+                }
+                className="h-9 w-full rounded-xl border border-border bg-black/[0.03] dark:bg-white/[0.04] px-3 text-xs text-foreground focus:border-primary focus:outline-none"
+              >
+                {(Object.keys(IMAGE_ENGINES) as ImageEngine[]).map((key) => (
+                  <option key={key} value={key}>
+                    {IMAGE_ENGINES[key].label}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1 text-[11px] text-muted-foreground">{t.imageKeyHint}</p>
+            </div>
+
+            {(settings.imageEngine === 'gemini-nano-banana' ||
+              settings.imageEngine === 'gemini-nano-banana-pro') && (
+              <div>
+                <label className="mb-1 block text-xs font-medium text-foreground">
+                  {t.geminiImageKeyLabel}
+                </label>
+                <input
+                  type="password"
+                  placeholder="AIza..."
+                  value={settings.geminiImageKey}
+                  onChange={(e) =>
+                    onUpdateSettings({ ...settings, geminiImageKey: e.target.value })
+                  }
+                  className="h-9 w-full rounded-xl border border-border bg-black/[0.03] dark:bg-white/[0.04] px-3 font-mono text-xs text-foreground focus:border-primary focus:outline-none"
+                />
+              </div>
+            )}
+
+            {(settings.imageEngine === 'pollinations-nano-banana-3' ||
+              settings.imageEngine === 'pollinations-nano-banana-2.1' ||
+              settings.imageEngine === 'pollinations-free') && (
+              <div>
+                <label className="mb-1 block text-xs font-medium text-foreground">
+                  {t.pollinationsKeyLabel}
+                </label>
+                <input
+                  type="password"
+                  placeholder="pk_... / sk_..."
+                  value={settings.pollinationsKey}
+                  onChange={(e) =>
+                    onUpdateSettings({ ...settings, pollinationsKey: e.target.value })
+                  }
+                  className="h-9 w-full rounded-xl border border-border bg-black/[0.03] dark:bg-white/[0.04] px-3 font-mono text-xs text-foreground focus:border-primary focus:outline-none"
+                />
               </div>
             )}
 

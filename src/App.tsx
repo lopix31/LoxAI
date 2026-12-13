@@ -4,7 +4,7 @@ import { Composer } from '@/components/Composer';
 import { MessageList } from '@/components/MessageList';
 import { DeleteModal, ImageLightbox, RenameModal, SettingsModal } from '@/components/Modals';
 import { Sidebar } from '@/components/Sidebar';
-import { buildImageUrl, streamChatCompletion } from '@/lib/ai';
+import { generateImage, streamChatCompletion } from '@/lib/ai';
 import { dictionaries } from '@/lib/i18n';
 import {
   addTokenUsage,
@@ -118,20 +118,20 @@ export default function App() {
 
     try {
       if (chatMode === 'image') {
-        const imageUrl = buildImageUrl(promptForImage);
-        setTokenUsage(addTokenUsage(250));
+        const imgResult = await generateImage(promptForImage, settings, controller.signal);
+        setTokenUsage(addTokenUsage(320));
         updateConversation(conversationId, (conv) => ({
           ...conv,
-          preview: t.imageReady,
+          preview: imgResult.caption || t.imageReady,
           updatedAt: new Date().toISOString(),
           messages: conv.messages.map((m) =>
             m.id === assistantMessageId
               ? {
                   ...m,
-                  text: t.imageReady,
-                  imageUrl,
-                  imagePrompt: promptForImage,
-                  modelLabel: 'pollinations/flux',
+                  text: imgResult.caption || t.imageReady,
+                  imageUrl: imgResult.imageUrl,
+                  imagePrompt: imgResult.translatedPrompt,
+                  modelLabel: imgResult.modelLabel,
                 }
               : m,
           ),

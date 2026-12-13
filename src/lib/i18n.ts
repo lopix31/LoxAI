@@ -72,6 +72,10 @@ export interface Dictionary {
   apiKeyPlaceholder: string;
   apiKeyHint: string;
   customEndpointLabel: string;
+  imageEngineLabel: string;
+  geminiImageKeyLabel: string;
+  pollinationsKeyLabel: string;
+  imageKeyHint: string;
   systemPromptLabel: string;
   systemPromptPlaceholder: string;
   dataSection: string;
@@ -146,6 +150,10 @@ export const dictionaries: Record<Language, Dictionary> = {
     apiKeyPlaceholder: 'sk-... veya AIza...',
     apiKeyHint: 'Yalnızca kendi tarayıcının localStorage alanında saklanır. Pollinations anahtar gerektirmez.',
     customEndpointLabel: 'Özel OpenAI uyumlu URL',
+    imageEngineLabel: 'Görsel motoru (Nano Banana / Pollinations)',
+    geminiImageKeyLabel: 'Google Gemini API Anahtarı (Nano Banana için)',
+    pollinationsKeyLabel: 'Pollinations API Anahtarı (İsteğe bağlı)',
+    imageKeyHint: 'Nano Banana için Google AI Studio veya enter.pollinations.ai anahtarı girebilirsin. Ücretsiz Pollinations modunda Türkçe istemler otomatik İngilizceye çevrilir.',
     systemPromptLabel: 'Ek sistem talimatı',
     systemPromptPlaceholder: 'Örn: Yanıtlarını kısa maddeler halinde yaz...',
     dataSection: 'Sohbet Yedeği',
@@ -258,6 +266,10 @@ export const dictionaries: Record<Language, Dictionary> = {
     apiKeyPlaceholder: 'sk-... or AIza...',
     apiKeyHint: 'Stored strictly in your browser localStorage. Pollinations requires no key.',
     customEndpointLabel: 'Custom OpenAI-compatible URL',
+    imageEngineLabel: 'Image engine (Nano Banana / Pollinations)',
+    geminiImageKeyLabel: 'Google Gemini API Key (for Nano Banana)',
+    pollinationsKeyLabel: 'Pollinations API Key (Optional)',
+    imageKeyHint: 'Enter a Google AI Studio key or enter.pollinations.ai key for Nano Banana. Free Pollinations mode auto-translates prompts to English.',
     systemPromptLabel: 'Custom system instruction',
     systemPromptPlaceholder: 'e.g. Keep answers concise with bullet points...',
     dataSection: 'Chat Backup',
