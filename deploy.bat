@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 > nul
 echo ========================================================
-echo   LoxAI Web - GitHub'a Yukleniyor (lopix31/loxai)...
+echo   LoxAI Web - GitHub'a Yukleniyor (lopix31/LoxAI)...
 echo ========================================================
 echo.
 
@@ -24,9 +24,9 @@ if not exist ".git" (
 )
 git remote get-url origin > nul 2>&1
 if %ERRORLEVEL% NEQ 0 (
-    git remote add origin https://github.com/lopix31/loxai.git
+    git remote add origin https://github.com/lopix31/LoxAI.git
 ) else (
-    git remote set-url origin https://github.com/lopix31/loxai.git
+    git remote set-url origin https://github.com/lopix31/LoxAI.git
 )
 
 echo.
@@ -45,7 +45,7 @@ if %ERRORLEVEL% EQU 0 (
     echo.
     echo ========================================================
     echo   BASARILI! LoxAI dosyalari GitHub'a yuklendi.
-    echo   Site: https://lopix31.github.io/loxai/
+    echo   Site: https://lopix31.github.io/LoxAI/
     echo   Ilk yayinda GitHub Repo ^> Settings ^> Pages ^> Source:
     echo   "GitHub Actions" secili oldugundan emin olun.
     echo ========================================================
