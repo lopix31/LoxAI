@@ -151,7 +151,7 @@ export function MessageList({
             return (
               <div key={message.id} className="group flex items-start gap-3">
                 <img
-                  src="/favicon.png"
+                  src={`${import.meta.env.BASE_URL}favicon.png`}
                   alt="LoxAI"
                   className="mt-0.5 size-7 shrink-0 rounded-lg border border-border bg-card p-0.5 object-contain shadow-2xs"
                 />

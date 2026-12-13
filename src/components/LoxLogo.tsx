@@ -9,7 +9,7 @@ export function LoxLogo({ compact = false, size = 'md' }: LoxLogoProps) {
   return (
     <div className="flex items-center gap-2.5 select-none">
       <img
-        src="/favicon.png"
+        src={`${import.meta.env.BASE_URL}favicon.png`}
         alt="LoxAI"
         className={`${iconSize} shrink-0 rounded-lg object-contain`}
       />
