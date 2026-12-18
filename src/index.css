@@ -1,0 +1,329 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-display: "Instrument Serif", Georgia, serif;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+}
+
+:root {
+  --radius: 0.75rem;
+  --background: #d8ff5e;
+  --foreground: #111806;
+  --card: rgba(255, 255, 255, 0.88);
+  --card-foreground: #111806;
+  --popover: #ffffff;
+  --popover-foreground: #111806;
+  --primary: #182705;
+  --primary-foreground: #ccff4d;
+  --secondary: rgba(255, 255, 255, 0.62);
+  --secondary-foreground: #111806;
+  --muted: rgba(255, 255, 255, 0.55);
+  --muted-foreground: #3e521b;
+  --accent: rgba(183, 255, 42, 0.35);
+  --accent-foreground: #111806;
+  --destructive: #c82333;
+  --destructive-foreground: #ffffff;
+  --border: rgba(24, 39, 5, 0.14);
+  --input: rgba(24, 39, 5, 0.16);
+  --ring: #254800;
+  --sidebar: rgba(245, 255, 212, 0.82);
+  --sidebar-foreground: #111806;
+  --sidebar-border: rgba(24, 39, 5, 0.12);
+  --code-inline-fg: #1d3c00;
+  --scroll-thumb: rgba(24, 39, 5, 0.25);
+  --scroll-thumb-hover: rgba(24, 39, 5, 0.42);
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #070a04;
+  --foreground: #f4fbe8;
+  --card: rgba(17, 23, 11, 0.88);
+  --card-foreground: #f4fbe8;
+  --popover: #131a0d;
+  --popover-foreground: #f4fbe8;
+  --primary: #b7ff2a;
+  --primary-foreground: #090e03;
+  --secondary: rgba(183, 255, 42, 0.08);
+  --secondary-foreground: #f4fbe8;
+  --muted: rgba(183, 255, 42, 0.08);
+  --muted-foreground: #9fb386;
+  --accent: rgba(183, 255, 42, 0.16);
+  --accent-foreground: #f4fbe8;
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --border: rgba(183, 255, 42, 0.18);
+  --input: rgba(183, 255, 42, 0.2);
+  --ring: #b7ff2a;
+  --sidebar: rgba(10, 14, 6, 0.9);
+  --sidebar-foreground: #f4fbe8;
+  --sidebar-border: rgba(183, 255, 42, 0.14);
+  --code-inline-fg: #c9ff5c;
+  --scroll-thumb: rgba(183, 255, 42, 0.24);
+  --scroll-thumb-hover: rgba(183, 255, 42, 0.45);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    min-width: 320px;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  :where(a, button, input, select, textarea, summary, [role="button"]):focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+}
+
+.editorial-backdrop {
+  background:
+    radial-gradient(circle at 80% 14%, rgba(183, 255, 42, 0.9), transparent 44%),
+    radial-gradient(circle at 14% 86%, rgba(154, 255, 0, 0.72), transparent 48%),
+    linear-gradient(135deg, #e7ff96 0%, #c8ff3d 52%, #dcff6e 100%);
+}
+
+.dark .editorial-backdrop {
+  background:
+    radial-gradient(circle at 82% 16%, rgba(183, 255, 42, 0.24), transparent 40%),
+    radial-gradient(circle at 16% 86%, rgba(145, 255, 0, 0.16), transparent 46%),
+    linear-gradient(135deg, #0b1106 0%, #060903 68%, #0d1506 100%);
+}
+
+/* Refined scrollbar */
+.lox-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.lox-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.lox-scroll::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border-radius: 999px;
+}
+
+.lox-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--scroll-thumb-hover);
+}
+
+/* Shimmer text for assistant thinking state */
+@keyframes lox-shimmer {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.shimmer-text {
+  background: linear-gradient(
+    90deg,
+    var(--color-muted-foreground) 0%,
+    var(--color-muted-foreground) 38%,
+    var(--color-primary) 50%,
+    var(--color-muted-foreground) 62%,
+    var(--color-muted-foreground) 100%
+  );
+  background-size: 240% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: lox-shimmer 1.8s linear infinite;
+}
+
+/* Markdown prose formatting */
+.lox-prose {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: 0.9375rem;
+  line-height: 1.72;
+  color: var(--color-foreground);
+  word-break: break-word;
+}
+
+.lox-prose > :first-child {
+  margin-top: 0;
+}
+
+.lox-prose > :last-child {
+  margin-bottom: 0;
+}
+
+.lox-prose p {
+  margin: 0.75rem 0;
+}
+
+.lox-prose h1,
+.lox-prose h2,
+.lox-prose h3,
+.lox-prose h4 {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--color-foreground);
+  margin-top: 1.35rem;
+  margin-bottom: 0.55rem;
+  line-height: 1.3;
+}
+
+.lox-prose h1 {
+  font-size: 1.375rem;
+}
+
+.lox-prose h2 {
+  font-size: 1.175rem;
+}
+
+.lox-prose h3 {
+  font-size: 1.025rem;
+}
+
+.lox-prose ul,
+.lox-prose ol {
+  margin: 0.75rem 0;
+  padding-left: 1.4rem;
+}
+
+.lox-prose ul {
+  list-style-type: disc;
+}
+
+.lox-prose ol {
+  list-style-type: decimal;
+}
+
+.lox-prose li {
+  margin: 0.3rem 0;
+}
+
+.lox-prose li > p {
+  margin: 0.25rem 0;
+}
+
+.lox-prose blockquote {
+  margin: 0.9rem 0;
+  padding: 0.5rem 1rem;
+  border-left: 3px solid var(--color-primary);
+  background: var(--color-secondary);
+  border-radius: 0 0.5rem 0.5rem 0;
+  color: var(--color-muted-foreground);
+}
+
+.lox-prose a {
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.lox-prose a:hover {
+  opacity: 0.85;
+}
+
+.lox-prose hr {
+  margin: 1.25rem 0;
+  border-color: var(--color-border);
+}
+
+.lox-prose table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  width: 100%;
+  margin: 1rem 0;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  overflow: hidden;
+  border-radius: 0.625rem;
+  border: 1px solid var(--color-border);
+}
+
+.lox-prose th,
+.lox-prose td {
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--color-border);
+  text-align: left;
+}
+
+.lox-prose th {
+  background: var(--color-secondary);
+  font-weight: 600;
+}
+
+.lox-prose pre,
+.lox-prose img,
+.lox-prose video {
+  max-width: 100%;
+}
+
+.lox-prose :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.84em;
+  padding: 0.15rem 0.38rem;
+  border-radius: 0.35rem;
+  background: var(--color-secondary);
+  border: 1px solid var(--color-border);
+  color: var(--code-inline-fg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shimmer-text {
+    animation: none;
+    color: var(--color-muted-foreground);
+    background: none;
+  }
+}
