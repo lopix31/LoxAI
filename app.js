@@ -55,7 +55,8 @@ document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>$(b.dataset.op
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('theme').onclick=()=>{const d=document.documentElement,dark=d.dataset.theme?d.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;d.dataset.theme=dark?'light':'dark'};
 draw();
-const menu=on=>{$('menu').classList.toggle('open',on);$('burger').setAttribute('aria-expanded',on)};
-$('burger').onclick=()=>menu(!$('menu').classList.contains('open'));
-$('menu').addEventListener('click',()=>menu(false));
-document.addEventListener('click',e=>{if(!e.target.closest('header'))menu(false)});
+const menu=on=>{$('menu').classList.toggle('open',on);document.body.classList.toggle('drawer',on);$('burger').setAttribute('aria-expanded',on)};
+$('burger').onclick=()=>menu(true);
+$('shade').onclick=()=>menu(false);
+$('menu').addEventListener('click',e=>{if(e.target.closest('button'))menu(false)});
+$('top').onclick=()=>$('new').click();

@@ -2,55 +2,45 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<title>LoxAI</title>
-<meta name="claude:search" content="LoxAI, Türkçe öncelikli bir yapay zekâ platformu prototipi. Sohbet ve kod modlarında soru sorulur, görsel modunda istek hazırlanır. Neon lime vurgulu, açık ve koyu temalı bir sohbet arayüzüdür.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<title>LoxAI</title>
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
-<header>
-<h1>LoxAI<i></i></h1>
-<button id="burger" aria-label="Menü" aria-expanded="false">☰</button>
-<div id="menu">
-<button id="login" class="side pro">Google ile giriş</button>
-<button id="new" class="side">＋ Yeni sohbet</button>
-<button id="theme" class="side">◐ Tema</button>
-<button data-open="acc" class="side">○ Hesap</button>
-<button data-open="pro" class="side pro">✦ Pro</button>
-</div>
-</header>
+<div id="shade"></div>
+<aside id="menu">
+<button id="new">✎ &nbsp;Yeni sohbet</button>
+<p class="label">Sohbetler</p>
+<div id="chats"></div>
+<button id="theme">◐ &nbsp;Temayı değiştir</button>
+<button data-open="pro">✦ &nbsp;LoxAI Pro</button>
+<button data-open="acc">○ &nbsp;Hesap</button>
+<button id="login">Google ile giriş</button>
+</aside>
+<div id="app">
+<header><button id="burger" aria-label="Menü" aria-expanded="false">☰</button><b>LoxAI</b><button id="top" aria-label="Yeni sohbet">✎</button></header>
 <main>
-<p class="note" id="guest"><b>Giriş yapmadan yapılan sohbetler sayfa yenilendiğinde silinir.</b></p>
-<p class="note" id="desc"></p>
-<div id="hero"><h2 id="title"></h2><div id="chips"></div></div>
+<div id="hero"><h2 id="title"></h2><p id="guest">Giriş yapmadan yapılan sohbetler sayfa yenilendiğinde silinir.</p></div>
+<p id="desc" hidden></p>
 <div id="log" aria-live="polite"></div>
 </main>
 <footer>
-<div id="img" class="row" hidden>
-<label>Stil <select id="style"><option>Fotoğraf</option><option>İllüstrasyon</option><option>3B</option></select></label>
-<label>Oran <select id="ratio"><option>1:1</option><option>16:9</option><option>9:16</option></select></label>
-<label>Kompozisyon <select id="comp"><option>Yakın plan</option><option>Geniş açı</option><option>Üstten</option></select></label>
+<div id="img" hidden>
+<select id="style" aria-label="Stil"><option>Fotoğraf</option><option>İllüstrasyon</option><option>3B</option></select>
+<select id="ratio" aria-label="Oran"><option>1:1</option><option>16:9</option><option>9:16</option></select>
+<select id="comp" aria-label="Kompozisyon"><option>Yakın plan</option><option>Geniş açı</option><option>Üstten</option></select>
 </div>
+<p id="status" role="status"></p>
 <div class="composer">
 <textarea id="text" rows="1" aria-label="Mesaj"></textarea>
-<div class="row">
-<span class="note" id="status" role="status" style="flex:1"></span>
-<select id="mode" aria-label="Mod seçin"><option value="chat">Lox Sohbet</option><option value="image">Lox Görsel</option><option value="code">Lox Kod</option></select>
-<button id="send" class="go" disabled>Gönder</button>
+<select id="mode" aria-label="Mod"><option value="chat">Sohbet</option><option value="image">Görsel</option><option value="code">Kod</option></select>
+<button id="send">↑</button>
 </div>
-</div>
-<p class="note">Yapay zekâ henüz bağlı değil; mesajlara yanıt verilmez.</p>
+<p class="small">Yapay zekâ henüz bağlı değil.</p>
 </footer>
-
-<dialog id="acc"><h2>Hesap</h2>
-<p id="who"></p><div id="chats"></div><p class="note">Giriş yaparsanız mesajlarınız Firebase veritabanında saklanır.</p><button data-close>Kapat</button></dialog>
-
-<dialog id="pro"><h2>LoxAI Pro</h2>
-<p>Pro üyelik henüz satışta değil. Fiyat, kullanım sınırları ve yenileme koşulları belirlenmedi; ödeme alınmıyor.</p>
-<p class="note">Değerlendirilen öneri: daha yüksek kullanım sınırları.</p>
-<button data-close>Kapat</button></dialog>
-
-<script type="module" src="app.js?v=4"></script>
+</div>
+<dialog id="acc"><h3>Hesap</h3><p id="who"></p><p class="small">Giriş yaparsanız mesajlarınız Firebase veritabanında saklanır.</p><button data-close>Kapat</button></dialog>
+<dialog id="pro"><h3>LoxAI Pro</h3><p>Henüz satışta değil. Fiyat ve sınırlar belirlenmedi.</p><button data-close>Kapat</button></dialog>
+<script type="module" src="app.js?v=5"></script>
 </body>
 </html>
