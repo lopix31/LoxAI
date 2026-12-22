@@ -6,16 +6,19 @@
 <meta name="claude:search" content="LoxAI, Türkçe öncelikli bir yapay zekâ platformu prototipi. Sohbet ve kod modlarında soru sorulur, görsel modunda istek hazırlanır. Neon lime vurgulu, açık ve koyu temalı bir sohbet arayüzüdür.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <header>
 <h1>LoxAI<i></i></h1>
-<button id="login" class="side pro">G Google ile giriş</button>
+<button id="burger" aria-label="Menü" aria-expanded="false">☰</button>
+<div id="menu">
+<button id="login" class="side pro">Google ile giriş</button>
 <button id="new" class="side">＋ Yeni sohbet</button>
 <button id="theme" class="side">◐ Tema</button>
 <button data-open="acc" class="side">○ Hesap</button>
 <button data-open="pro" class="side pro">✦ Pro</button>
+</div>
 </header>
 <main>
 <p class="note" id="guest"><b>Giriş yapmadan yapılan sohbetler sayfa yenilendiğinde silinir.</b></p>
@@ -48,6 +51,6 @@
 <p class="note">Değerlendirilen öneri: daha yüksek kullanım sınırları.</p>
 <button data-close>Kapat</button></dialog>
 
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=4"></script>
 </body>
 </html>

@@ -22,7 +22,7 @@ function open(id){
 }
 onAuthStateChanged(auth,u=>{
   stopList?.();user=u;prompts=[];$('chats').textContent=$('text').value=$('status').textContent='';open(null);
-  $('login').textContent=u?'↪ Çıkış yap':'G Google ile giriş';
+  $('login').textContent=u?'Çıkış yap':'Google ile giriş';
   $('who').textContent=u?u.displayName+' olarak giriş yaptınız. Sohbetler hesabınıza kaydedilir.':'Misafir olarak kullanıyorsunuz. Sohbet kaydedilmez.';
   $('guest').hidden=!!u;
   if(u)stopList=onSnapshot(query(collection(db,'users',u.uid,'chats'),orderBy('at','desc')),q=>{
@@ -55,3 +55,7 @@ document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>$(b.dataset.op
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('theme').onclick=()=>{const d=document.documentElement,dark=d.dataset.theme?d.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;d.dataset.theme=dark?'light':'dark'};
 draw();
+const menu=on=>{$('menu').classList.toggle('open',on);$('burger').setAttribute('aria-expanded',on)};
+$('burger').onclick=()=>menu(!$('menu').classList.contains('open'));
+$('menu').addEventListener('click',()=>menu(false));
+document.addEventListener('click',e=>{if(!e.target.closest('header'))menu(false)});

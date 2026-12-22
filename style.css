@@ -79,3 +79,16 @@ footer{padding:4px 24px}footer>p.note{margin:2px auto;font-size:11px}
 .composer textarea{min-height:36px;max-height:72px;padding:5px 10px}
 #send{width:36px;height:36px}
 }
+
+#menu{display:contents}#burger{display:none}#desc{display:none}
+.side,.side.pro{border:0;background:transparent;color:var(--ink);font-weight:500;border-radius:10px;padding:10px 12px}
+.side:hover:not(:disabled),.side.pro:hover:not(:disabled){background:var(--soft);box-shadow:none}
+@media(max-width:799px),(max-height:500px){
+body{display:flex;flex-direction:column}
+header{flex:none;flex-direction:row;align-items:center;justify-content:space-between;position:relative;overflow:visible;padding:8px 14px;background:var(--bg);border-bottom:1px solid var(--line)}
+h1{margin:0;width:auto}
+#burger{display:block;font-size:22px;line-height:1;padding:8px 12px}
+#menu{display:none;position:absolute;right:10px;top:100%;z-index:20;width:230px;max-height:65vh;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:6px;box-shadow:0 12px 32px #0006}
+#menu.open{display:block}
+#menu .side{width:100%;text-align:left}
+}
