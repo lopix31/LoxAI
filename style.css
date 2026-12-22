@@ -44,3 +44,32 @@ dialog button{background:var(--soft);padding:8px 16px}
 body.drawer #shade{display:block}
 }
 @media(max-height:500px){header{padding:0 8px}h2{font-size:19px;margin:0}footer .small{display:none}}
+
+:root{--lime:#c6f432;--glow:#c6f43255}
+:root[data-theme=dark]{--bg:#0e100b;--side:#14170f;--soft:#1d2115;--line:#2c3320}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e100b;--side:#14170f;--soft:#1d2115;--line:#2c3320}}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+#menu button svg{margin-right:12px;color:var(--lime)}
+#menu #new{background:var(--lime);color:#111;font-weight:700;border-radius:14px;box-shadow:0 0 18px var(--glow)}
+#menu #new svg{color:#111}
+#menu #new:hover{background:#d4ff45}
+#menu{border-right:1px solid var(--line)}
+#chats button{border-left:3px solid transparent}#chats button:active{border-color:var(--lime)}
+#menu #login{border:1px solid var(--lime);text-align:center;border-radius:14px;margin-top:8px;font-weight:600}
+header button{display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;width:42px;height:42px;background:var(--soft)}
+header button svg{width:21px;height:21px}
+#top{color:var(--lime)}
+header b{font-size:19px;font-weight:700}
+header b::after{width:8px;height:8px;background:var(--lime);box-shadow:0 0 10px var(--lime)}
+h2::after{content:'';display:block;width:56px;height:4px;border-radius:4px;background:var(--lime);box-shadow:0 0 16px var(--lime);margin:12px auto}
+.composer{border:1px solid #c6f43288;box-shadow:0 0 20px #c6f43222}
+.composer:focus-within{border-color:var(--lime);box-shadow:0 0 24px var(--glow)}
+#mode{color:inherit;border:1px solid var(--line)}
+#send{background:var(--lime);color:#111;font-weight:700;box-shadow:0 0 14px var(--glow)}
+.msg{background:var(--lime);color:#111}
+@media(max-height:500px){h2::after{display:none}}
+:root{--accent:#587500}
+:root[data-theme=dark]{--accent:#c6f432}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--accent:#c6f432}}
+#menu button svg,#top{color:var(--accent)}
+#menu #new svg{color:#111}
