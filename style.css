@@ -73,3 +73,6 @@ h2::after{content:'';display:block;width:56px;height:4px;border-radius:4px;backg
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--accent:#c6f432}}
 #menu button svg,#top{color:var(--accent)}
 #menu #new svg{color:#111}
+
+.msg.bot{background:transparent;color:var(--ink);margin-left:0;max-width:100%;padding:4px 0}
+.src{display:block;color:var(--accent);font-size:13px;margin-top:6px}
