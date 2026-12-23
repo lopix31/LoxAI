@@ -3,7 +3,7 @@ import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} f
 import {getFirestore,collection,addDoc,onSnapshot,query,orderBy,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const app=initializeApp({apiKey:"AIzaSyDka4OS4CDTKswr5j7IjZ0TILebPyKV388",authDomain:"loxai-1e1a2.firebaseapp.com",projectId:"loxai-1e1a2",appId:"1:810325852149:web:494c5c1f16f2bb5063eabc"});
 // Apps Script web uygulaması adresinizi (/exec ile biten) tırnakların içine yapıştırın
-const API='';
+const API='https://script.google.com/macros/s/AKfycbxQkr3vmTunifqlCGOy6g69NezzcFvIhJ8qOLfZYs7t9upvZNcmpRJZyY-ad-rrxYQ/exec';
 const auth=getAuth(app),db=getFirestore(app);
 const $=id=>document.getElementById(id);
 const M={chat:['Bugün ne üzerinde çalışalım?','Sorular, fikirler ve planlama.','Mesajınızı yazın'],image:['Aklınızdaki görseli anlatın.','Görsel üretimi henüz bağlı değil; yalnızca istek metni hazırlanır.','Görseli anlatın'],code:['Hangi kodu çözelim?','Kod çalıştırılmaz.','Kodunuzu veya sorununuzu yazın']};
