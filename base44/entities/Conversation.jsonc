@@ -1,0 +1,79 @@
+{
+  "name": "Conversation",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Sohbetin ba\u015fl\u0131\u011f\u0131, ilk mesajdan \u00fcretilir"
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "companion",
+        "coding",
+        "image"
+      ],
+      "enumColors": [
+        "green",
+        "blue",
+        "purple"
+      ],
+      "default": "companion",
+      "description": "Sohbetin model modu"
+    },
+    "pinned": {
+      "type": "boolean",
+      "default": false,
+      "description": "Sohbet listenin \u00fcst\u00fcnde sabit mi"
+    },
+    "preview": {
+      "type": "string",
+      "description": "Son mesaj\u0131n k\u0131sa \u00f6nizlemesi"
+    }
+  },
+  "required": [
+    "title",
+    "mode"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

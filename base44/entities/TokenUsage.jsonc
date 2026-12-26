@@ -1,0 +1,60 @@
+{
+  "name": "TokenUsage",
+  "type": "object",
+  "properties": {
+    "day": {
+      "type": "string",
+      "description": "G\u00fcn anahtar\u0131 (YYYY-MM-DD, Europe/Istanbul)"
+    },
+    "tokens": {
+      "type": "number",
+      "default": 0,
+      "description": "O g\u00fcn harcanan token say\u0131s\u0131"
+    }
+  },
+  "required": [
+    "day",
+    "tokens"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

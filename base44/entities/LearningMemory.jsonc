@@ -1,0 +1,67 @@
+{
+  "name": "LearningMemory",
+  "type": "object",
+  "properties": {
+    "topic": {
+      "type": "string",
+      "description": "Öğrenilen konunun başlığı"
+    },
+    "topic_key": {
+      "type": "string",
+      "description": "Normalleştirilmiş tekil konu anahtarı"
+    },
+    "query": {
+      "type": "string",
+      "description": "İlk tetikleyici kullanıcı sorusu"
+    },
+    "related_to": {
+      "type": "string",
+      "description": "Arka plan araştırmasının bağlantılı olduğu ana konu"
+    },
+    "summary": {
+      "type": "string",
+      "description": "Bellekte tutulan kısa özet"
+    },
+    "content": {
+      "type": "string",
+      "description": "Öğrenilen ayrıntılı bilgi içeriği"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Anahtar kelimeler ve etiketler"
+    },
+    "source_type": {
+      "type": "string",
+      "enum": [
+        "conversation",
+        "background",
+        "manual"
+      ],
+      "default": "conversation",
+      "description": "Bilginin nasıl öğrenildiği"
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "description": "Kaynak bağlantıları"
+    },
+    "lang": {
+      "type": "string",
+      "default": "tr"
+    },
+    "hit_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Yanıtlarda kaç kez kullanıldığı"
+    }
+  },
+  "required": [
+    "topic",
+    "content"
+  ]
+}

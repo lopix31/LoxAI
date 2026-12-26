@@ -1,0 +1,185 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: "Manrope", system-ui, -apple-system, sans-serif;
+  --font-heading: "Manrope", system-ui, -apple-system, sans-serif;
+  --font-display: "Instrument Serif", Georgia, serif;
+  --font-mono: "DM Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Base44 LoxAI semantic tokens */
+  --color-rail: var(--rail);
+  --color-panel: var(--panel);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+}
+
+/* Warm Editorial Light Theme (Lovable accent inspiration) */
+:root {
+  --radius: 0.75rem;
+  --background: #faf7f2;
+  --foreground: #1c1917;
+  --card: #ffffff;
+  --card-foreground: #1c1917;
+  --popover: #ffffff;
+  --popover-foreground: #1c1917;
+  --primary: #d95d2b;
+  --primary-foreground: #fffdf9;
+  --secondary: #f2ece3;
+  --secondary-foreground: #292524;
+  --muted: #f2ece3;
+  --muted-foreground: #78716c;
+  --accent: #f2ece3;
+  --accent-foreground: #1c1917;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --border: #e5ddd1;
+  --input: #e5ddd1;
+  --ring: #d95d2b;
+
+  --rail: #121511;
+  --panel: #ffffff;
+  --brand: #b7ff2a;
+  --brand-foreground: #0b0d09;
+}
+
+/* Obsidian Lime Dark Theme (Figma + Base44 flagship aesthetic) */
+.dark {
+  color-scheme: dark;
+  --background: #050605;
+  --foreground: #f4f7f1;
+  --card: #0e120d;
+  --card-foreground: #f4f7f1;
+  --popover: #0e120d;
+  --popover-foreground: #f4f7f1;
+  --primary: #b7ff2a;
+  --primary-foreground: #0b0d09;
+  --secondary: #151a13;
+  --secondary-foreground: #e8efe2;
+  --muted: #151a13;
+  --muted-foreground: #8f998a;
+  --accent: #1a2117;
+  --accent-foreground: #f4f7f1;
+  --destructive: #ef4444;
+  --destructive-foreground: #fff;
+  --border: rgba(255, 255, 255, 0.09);
+  --input: rgba(255, 255, 255, 0.12);
+  --ring: #b7ff2a;
+
+  --rail: #070907;
+  --panel: #0f130d;
+  --brand: #b7ff2a;
+  --brand-foreground: #0b0d09;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    height: 100%;
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+/* Subtle obsidian atmospheric glow in dark mode */
+.lox-ambient-bg {
+  position: relative;
+}
+.dark .lox-ambient-bg::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(circle at 82% 18%, rgba(183, 255, 42, 0.075), transparent 34%),
+    radial-gradient(circle at 26% 92%, rgba(157, 255, 0, 0.05), transparent 36%);
+}
+
+/* Thin custom scrollbars */
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+}
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.14);
+  border-radius: 9999px;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(255, 255, 255, 0.24);
+}
+
+/* Typing shimmer indicator */
+@keyframes lox-pulse {
+  0%, 60%, 100% {
+    transform: translateY(0);
+    opacity: 0.3;
+  }
+  30% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
+.lox-typing-dot {
+  animation: lox-pulse 1s infinite ease-in-out;
+}
+.lox-typing-dot:nth-child(2) {
+  animation-delay: 120ms;
+}
+.lox-typing-dot:nth-child(3) {
+  animation-delay: 240ms;
+}
