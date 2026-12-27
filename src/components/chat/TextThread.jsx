@@ -242,8 +242,13 @@ export default function TextThread({
       setTokens(await getTodayTokenUsage());
       onChanged?.();
 
-      // Step 4: Save primary Q&A and researched summary to Learning Memory (skip local small talk/math)
-      if (!researchResult?.isLocal) {
+      // Step 4: Save primary Q&A and researched summary to Learning Memory (skip local small talk/math or empty results)
+      const isNoResultNotice =
+        !researchSources.length &&
+        /(doğrudan bir kaynak bulamadım|doğrudan sonuç bulunamadı|no direct results|couldn't find a direct source|canlı bir llm sunucusuna bağlı olmadığım)/i.test(
+          answer
+        );
+      if (!researchResult?.isLocal && !isNoResultNotice) {
         const mainTopic = deriveTopic(clean, researchSources);
         await saveMemory({
           topic: mainTopic,
@@ -257,7 +262,7 @@ export default function TextThread({
         });
 
         // Step 5: Silent background deep-learning (NEVER shown in chat!)
-        if (researchSources.length > 0 || clean.split(/\s+/).length >= 2) {
+        if (researchSources.length > 0) {
           runSilentBackgroundLearning({
             query: clean,
             topic: mainTopic,

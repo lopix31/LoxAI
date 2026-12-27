@@ -21,17 +21,91 @@ function stripHtml(html = "") {
     .trim();
 }
 
+const QUERY_STOPWORDS = new Set([
+  "bana", "bize", "bir", "bu", "şu", "o", "ve", "ile", "için", "gibi", "daha", "çok",
+  "lütfen", "acaba", "çalışan", "olan", "yap", "yapar", "yaz", "kodla", "oluştur", "üret",
+  "hazırla", "geliştir", "tasarla", "göster", "ver", "anlat", "açıkla", "araştır", "nedir",
+  "kimdir", "nasıl", "ne", "demek", "hakkında", "bilgi", "the", "a", "an", "me", "for",
+  "with", "that", "works", "build", "create", "make", "write", "code", "develop", "please",
+  "what", "is", "are", "how", "does", "explain", "tell", "about",
+]);
+
+function significantTokens(text = "", langCode = "tr") {
+  const words = String(text)
+    .toLocaleLowerCase(langCode)
+    .replace(/[^\p{L}\p{N}\s]+/gu, " ")
+    .split(/\s+/)
+    .filter((w) => w.length >= 2 && !QUERY_STOPWORDS.has(w));
+  return Array.from(new Set(words));
+}
+
+function isRelevantWikiResult(query, item, langCode = "tr") {
+  const tokens = significantTokens(query, langCode);
+  if (!tokens.length) return false;
+  const titleLow = String(item?.title || "").toLocaleLowerCase(langCode);
+  const bodyLow = `${titleLow} ${String(item?.extract || item?.snippet || "").toLocaleLowerCase(langCode)}`;
+
+  const titleMatches = tokens.filter((tok) => titleLow.includes(tok)).length;
+  if (titleMatches >= 1 && tokens.length <= 2) return true;
+  if (titleMatches >= 2) return true;
+
+  const bodyMatches = tokens.filter((tok) => bodyLow.includes(tok)).length;
+  const required = Math.max(2, Math.ceil(tokens.length * 0.6));
+  return tokens.length === 1 ? bodyMatches >= 1 : bodyMatches >= required;
+}
+
+function toCodeSearchQuery(query = "") {
+  let q = cleanQuery(query).toLocaleLowerCase("tr");
+  const dict = [
+    [/yapay\s+zeka/gi, "ai"],
+    [/çevrimdışı|cevrimdisi/gi, "offline"],
+    [/yerel/gi, "local"],
+    [/sohbet\s+botu/gi, "chatbot"],
+    [/hesap\s+makinesi/gi, "calculator"],
+    [/yılan\s+oyunu/gi, "snake game"],
+    [/web\s+sitesi/gi, "website"],
+    [/veritabanı/gi, "database"],
+    [/şifre/gi, "password"],
+    [/uygulaması|uygulama/gi, "app"],
+    [/oyunu|oyun/gi, "game"],
+    [/görsel|resim/gi, "image"],
+    [/sesli/gi, "voice"],
+  ];
+  for (const [pattern, replacement] of dict) {
+    q = q.replace(pattern, replacement);
+  }
+  q = q
+    .replace(/[^\p{L}\p{N}\s+#.-]+/gu, " ")
+    .split(/\s+/)
+    .filter((w) => w && !QUERY_STOPWORDS.has(w))
+    .join(" ");
+  return q.trim() || cleanQuery(query);
+}
+
+function isBuildOrCodeRequest(raw = "") {
+  const words = String(raw)
+    .toLocaleLowerCase("tr")
+    .replace(/[^\p{L}\p{N}\s]+/gu, " ")
+    .split(/\s+/);
+  const verbs = new Set([
+    "yap", "yaz", "kodla", "oluştur", "olustur", "hazırla", "hazirla",
+    "geliştir", "gelistir", "tasarla", "build", "create", "make", "write",
+    "code", "develop",
+  ]);
+  return words.some((w) => verbs.has(w));
+}
+
 export function cleanQuery(raw = "") {
   let q = String(raw).trim();
   // Remove trailing punctuation
   q = q.replace(/[?!.,;:]+$/g, "").trim();
   // Strip common question suffixes/prefixes across TR/EN
   const stripPatterns = [
-    /\s+(nedir|kimdir|ne demek|ne işe yarar|nasıl çalışır|hakkında bilgi ver|hakkında bilgi|araştır|anlat|açıkla)$/i,
-    /^(bana|lütfen|acaba)\s+/i,
-    /^(what is|what are|who is|who was|tell me about|explain|search for|research|how does)\s+/i,
+    /\s+(nedir|kimdir|ne demek|ne işe yarar|nasıl çalışır|hakkında bilgi ver|hakkında bilgi|araştır|anlat|açıkla|yap|yaz|kodla|oluştur|hazırla|geliştir|tasarla)$/i,
+    /^(bana|bize|lütfen|acaba)\s+/i,
+    /^(what is|what are|who is|who was|tell me about|explain|search for|research|how does|build me|create me|make me|write me|code me)\s+/i,
   ];
-  for (let pass = 0; pass < 2; pass++) {
+  for (let pass = 0; pass < 3; pass++) {
     for (const pattern of stripPatterns) {
       q = q.replace(pattern, "").trim();
     }
@@ -245,7 +319,7 @@ async function searchWikipedia(query, langCode, limit = 4) {
     });
   }
 
-  return hits.map((hit) => {
+  const results = hits.map((hit) => {
     const page = pagesByTitle.get(hit.title);
     const extract = page?.extract?.trim() || stripHtml(hit.snippet);
     const url =
@@ -261,6 +335,9 @@ async function searchWikipedia(query, langCode, limit = 4) {
       lang: code,
     };
   });
+
+  // Strictly drop irrelevant matches (e.g. "Bill Gates" for "offline çalışan yapay zeka")
+  return results.filter((item) => isRelevantWikiResult(query, item, code));
 }
 
 async function searchWikidata(query, langCode) {
@@ -402,13 +479,17 @@ export async function researchTopic({ mode = "companion", query, lang = "tr" }) 
   const code = wikiLang(lang);
 
   if (mode === "coding") {
+    const codeQuery = toCodeSearchQuery(query);
+    const skipWiki = isBuildOrCodeRequest(query);
     const [wikiRes, soRes, ghRes] = await Promise.allSettled([
-      searchWikipedia(cleaned, code, 2).then(async (rows) => {
-        if (rows.length || code === "en") return rows;
-        return searchWikipedia(cleaned, "en", 2);
-      }),
-      searchStackOverflow(cleaned, 4),
-      searchGitHubRepos(cleaned, 4),
+      skipWiki
+        ? Promise.resolve([])
+        : searchWikipedia(cleaned, code, 4).then(async (rows) => {
+            if (rows.length || code === "en") return rows;
+            return searchWikipedia(codeQuery, "en", 4);
+          }),
+      searchStackOverflow(codeQuery, 4),
+      searchGitHubRepos(codeQuery, 4),
     ]);
 
     const wiki = wikiRes.status === "fulfilled" ? wikiRes.value : [];
@@ -417,6 +498,14 @@ export async function researchTopic({ mode = "companion", query, lang = "tr" }) 
 
     const sections = [];
     const sources = [];
+
+    if (skipWiki) {
+      sections.push(
+        lang === "tr"
+          ? "> **Bilgi:** Şu an canlı bir LLM sunucusuna bağlı olmadığım için sıfırdan özel kod üretmek yerine bu konuyla ilgili en alakalı açık kaynak projeleri ve tartışmaları getirdim. *(Yönetici Paneli → Motor & API üzerinden Lovable Backend URL veya bir API anahtarı bağlandığında doğrudan özel kod yazabilirim.)*"
+          : "> **Note:** No live LLM backend is connected right now, so I fetched relevant open-source repos and discussions instead of generating custom code. *(Connect a backend URL or API key in Admin Panel → Engine & API for direct code generation.)*"
+      );
+    }
 
     if (wiki.length) {
       sections.push(`### ${L.wikiConcept}: ${wiki[0].title}\n${wiki[0].extract}`);
@@ -441,8 +530,12 @@ export async function researchTopic({ mode = "companion", query, lang = "tr" }) 
       gh.forEach((g) => sources.push({ title: g.title, url: g.url, snippet: g.snippet, type: "github" }));
     }
 
-    if (!sections.length) {
-      return { text: L.noResults, sources: [], thumbnail: null };
+    if (!sources.length) {
+      return {
+        text: skipWiki ? sections[0] + "\n\n" + L.noResults : L.noResults,
+        sources: [],
+        thumbnail: null,
+      };
     }
 
     const text = sections.join("\n\n");
