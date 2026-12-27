@@ -18,6 +18,7 @@ import {
   generateImage,
   generateTextReply,
   getTodayTokenUsage,
+  LOVABLE_IMAGE_MODEL,
 } from "@/lib/ai";
 import { researchTopic } from "@/lib/researcher";
 import {
@@ -102,7 +103,7 @@ export default function TextThread({
       prompt,
       style: "realistic",
       ratio: "1:1",
-      model: "flux",
+      model: LOVABLE_IMAGE_MODEL,
     });
 
     const meta = {
@@ -199,16 +200,19 @@ export default function TextThread({
       const researchContext = researchResult?.sources?.length ? researchResult.text : "";
       const researchSources = researchResult?.sources || [];
 
-      // Step 3: Print / Respond to user
+      // Step 3: Print / Respond to user (supports live NDJSON streaming from Lovable backend)
       setPhase(t("chat.thinking"));
       const answer = await generateTextReply({
         mode,
-        messages: nextHistory.map((m) => ({ role: m.role, content: getText(m) })),
+        messages: nextHistory
+          .filter((m) => !m.error)
+          .map((m) => ({ role: m.role, content: getText(m) })),
         lang,
         researchContext,
         researchFallback: researchResult?.text || "",
         memoryContext,
         recalledMemories,
+        onProgress: (partial) => setPhase(partial),
       });
 
       const savedAssistant = await db.entities.Message.create({

@@ -18,7 +18,13 @@ import {
 import { toast } from "sonner";
 import { db, getLocalSettings, saveLocalSettings } from "@/api/base44Client";
 import { ADMIN_EMAIL, isAdminUser } from "@/lib/admin";
-import { getTodayTokenUsage, resetTodayTokenUsage } from "@/lib/ai";
+import {
+  getTodayTokenUsage,
+  LOXAI_IDENTITY,
+  LOVABLE_IMAGE_MODEL,
+  LOVABLE_TEXT_MODEL,
+  resetTodayTokenUsage,
+} from "@/lib/ai";
 import {
   extractKeywords,
   getMemoryStats,
@@ -94,9 +100,10 @@ export default function AdminPage() {
   const [replySaveBusy, setReplySaveBusy] = useState(false);
 
   // Admin-only engine & OAuth settings
+  const [lovableApiUrl, setLovableApiUrl] = useState("");
   const [apiBaseUrl, setApiBaseUrl] = useState("");
   const [apiKey, setApiKey] = useState("");
-  const [textModel, setTextModel] = useState("gpt-4o-mini");
+  const [textModel, setTextModel] = useState(LOVABLE_TEXT_MODEL);
   const [dailyTokenLimit, setDailyTokenLimit] = useState(50000);
   const [googleClientId, setGoogleClientId] = useState("");
   const [learningEnabled, setLearningEnabled] = useState(true);
@@ -168,9 +175,10 @@ export default function AdminPage() {
   useEffect(() => {
     if (!allowed) return;
     const s = getLocalSettings();
+    setLovableApiUrl(s.lovableApiUrl || "");
     setApiBaseUrl(s.apiBaseUrl || "");
     setApiKey(s.apiKey || "");
-    setTextModel(s.textModel || "gpt-4o-mini");
+    setTextModel(s.textModel || LOVABLE_TEXT_MODEL);
     setDailyTokenLimit(Number(s.dailyTokenLimit) || 50000);
     setGoogleClientId(s.googleClientId || "");
     setLearningEnabled(s.learningEnabled !== false);
@@ -199,9 +207,10 @@ export default function AdminPage() {
   async function handleSaveEngine(e) {
     e.preventDefault();
     saveLocalSettings({
+      lovableApiUrl: lovableApiUrl.trim().replace(/\/+$/, ""),
       apiBaseUrl: apiBaseUrl.trim(),
       apiKey: apiKey.trim(),
-      textModel: textModel.trim() || "gpt-4o-mini",
+      textModel: textModel.trim() || LOVABLE_TEXT_MODEL,
       dailyTokenLimit: Math.max(1000, Number(dailyTokenLimit) || 50000),
       googleClientId: googleClientId.trim(),
       learningEnabled,
@@ -718,15 +727,26 @@ export default function AdminPage() {
             <div>
               <h2 className="text-base font-semibold">Yapay Zeka Motoru ve OAuth (Sadece Yönetici)</h2>
               <p className="mt-1 text-xs text-muted-foreground">
-                Varsayılan olarak tarayıcı içi canlı araştırma (Wikipedia/GitHub/Stack Overflow) ve Görsel
-                Stüdyosu kullanılır. İstersen aşağıya kendi OpenAI uyumlu API bilgilerini (OpenAI, Groq,
-                OpenRouter vb.) ve Google OAuth Client ID değerini girebilirsin.
+                Model atamaları <strong>loxai new lovable</strong> projesinden alındı:{" "}
+                <code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px]">{LOVABLE_TEXT_MODEL}</code> (metin) ·{" "}
+                <code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px]">{LOVABLE_IMAGE_MODEL}</code> (görsel) ·
+                Kimlik: <strong>{LOXAI_IDENTITY.name}</strong> / <strong>{LOXAI_IDENTITY.developer}</strong> /{" "}
+                <strong>{LOXAI_IDENTITY.model}</strong>.
               </p>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="adm-url">API Base URL (opsiyonel)</Label>
+                <Label htmlFor="adm-lovable">Lovable AI Backend URL (loxai new lovable — opsiyonel)</Label>
+                <Input
+                  id="adm-lovable"
+                  placeholder="https://senin-projen.lovable.app (yayınlanmış /api/chat ve /api/image adresi)"
+                  value={lovableApiUrl}
+                  onChange={(e) => setLovableApiUrl(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor="adm-url">Özel OpenAI Uyumlu API Base URL (opsiyonel)</Label>
                 <Input
                   id="adm-url"
                   placeholder="https://api.openai.com/v1"

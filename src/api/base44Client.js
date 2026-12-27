@@ -350,10 +350,15 @@ export function getLocalSettings() {
     typeof import.meta !== "undefined" && import.meta.env?.VITE_GOOGLE_CLIENT_ID
       ? String(import.meta.env.VITE_GOOGLE_CLIENT_ID).trim()
       : "";
+  const envLovableUrl =
+    typeof import.meta !== "undefined" && import.meta.env?.VITE_LOXAI_API_URL
+      ? String(import.meta.env.VITE_LOXAI_API_URL).trim()
+      : "";
   return {
     apiBaseUrl: "",
     apiKey: "",
-    textModel: "openai-fast",
+    lovableApiUrl: envLovableUrl,
+    textModel: "openai/gpt-6.1-sol",
     dailyTokenLimit: 50000,
     googleClientId: envGoogleId,
     learningEnabled: true,

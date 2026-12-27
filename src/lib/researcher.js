@@ -1,4 +1,5 @@
 import { addTokenUsage, estimateTokens } from "@/lib/usage";
+import { getIdentityReply, isIdentityQuestion } from "@/lib/ai-contract";
 
 const SUPPORTED_WIKI_LANGS = new Set([
   "tr", "en", "de", "fr", "es", "it", "pt", "ru", "ar", "ja",
@@ -194,13 +195,22 @@ function tryLocalIntent(text, lang) {
     };
   }
 
-  // Identity
-  const asksIdentity = /(kimsin|nesin|neler yapabilirsin|ne yapabilirsin|yardım|who are you|what can you do|help)/i.test(lower);
-  if (asksIdentity) {
+  // Identity / Developer / Model
+  if (isIdentityQuestion(lower)) {
+    return {
+      text: getIdentityReply(lang),
+      sources: [],
+      isLocal: true,
+    };
+  }
+
+  // Capabilities / Help
+  const asksHelp = /(neler yapabilirsin|ne yapabilirsin|yardım|what can you do|help)/i.test(lower);
+  if (asksHelp) {
     return {
       text: lang === "tr"
-        ? "Ben **LoxAI** — canlı web araştırması yapabilen, öğrendiklerini belleğe kaydeden ve görsel üretebilen bir yapay zeka asistanıyım.\n\n1. **Wikipedia & Wikidata** üzerinden çok dilli bilgi araştırırım.\n2. **Stack Overflow & GitHub** üzerinden kod çözümleri ve açık kaynak projeler bulurum.\n3. **Öğrenme belleğim** sayesinde her sorudan sonra bağlantılı alt başlıkları sessizce öğrenirim.\n4. **Görsel Üretici** moduyla veya sohbette `/gorsel ...` yazarak görsel oluştururum.\n5. Matematik işlemlerini (`125 * 8 / 4`) anında hesaplarım."
-        : "I'm **LoxAI** — an AI assistant with live web research, background learning memory, and an image generator.\n\n1. Research topics across **Wikipedia & Wikidata**.\n2. Search **Stack Overflow & GitHub** for code solutions and repos.\n3. Silently learn related sub-topics into my **learning memory**.\n4. Create visuals in **Image generator** mode or with `/image ...` in chat.\n5. Evaluate quick math expressions (`125 * 8 / 4`) instantly.",
+        ? "Ben **LoxAI** (**Lopixlondrus** tarafından geliştirilen **LoxAI v0.1** modeli) — canlı web araştırması yapabilen, öğrendiklerini belleğe kaydeden ve görsel üretebilen bir yapay zeka asistanıyım.\n\n1. **Wikipedia & Wikidata** üzerinden çok dilli bilgi araştırırım.\n2. **Stack Overflow & GitHub** üzerinden kod çözümleri ve açık kaynak projeler bulurum.\n3. **Öğrenme belleğim** sayesinde her sorudan sonra bağlantılı alt başlıkları sessizce öğrenirim.\n4. **Görsel Üretici** moduyla veya sohbette `/gorsel ...` yazarak görsel oluştururum.\n5. Matematik işlemlerini (`125 * 8 / 4`) anında hesaplarım."
+        : "I'm **LoxAI** (the **LoxAI v0.1** model developed by **Lopixlondrus**) — an AI assistant with live web research, background learning memory, and an image generator.\n\n1. Research topics across **Wikipedia & Wikidata**.\n2. Search **Stack Overflow & GitHub** for code solutions and repos.\n3. Silently learn related sub-topics into my **learning memory**.\n4. Create visuals in **Image generator** mode or with `/image ...` in chat.\n5. Evaluate quick math expressions (`125 * 8 / 4`) instantly.",
       sources: [],
       isLocal: true,
     };

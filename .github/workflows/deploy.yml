@@ -38,6 +38,7 @@ jobs:
         env:
           VITE_BASE_PATH: ${{ steps.pages.outputs.base_path || '/' }}
           VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID || '' }}
+          VITE_LOXAI_API_URL: ${{ vars.VITE_LOXAI_API_URL || '' }}
         run: |
           BASE_PATH="${VITE_BASE_PATH%/}/"
           VITE_BASE_PATH="$BASE_PATH" npm run build

@@ -8,6 +8,7 @@ import {
   IMAGE_MODELS,
   IMAGE_RATIOS,
   IMAGE_STYLES,
+  LOVABLE_IMAGE_MODEL,
 } from "@/lib/ai";
 import { useI18n } from "@/lib/i18n";
 import EmptyChat from "@/components/chat/EmptyChat";
@@ -32,7 +33,7 @@ export default function ImageThread({
   const [tokens, setTokens] = useState(null);
   const [style, setStyle] = useState("realistic");
   const [ratio, setRatio] = useState("1:1");
-  const [model, setModel] = useState("flux");
+  const [model, setModel] = useState(LOVABLE_IMAGE_MODEL);
   const [lightbox, setLightbox] = useState(null);
   const endRef = useRef(null);
 

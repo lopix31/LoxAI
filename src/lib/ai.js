@@ -1,6 +1,18 @@
 import { getLocalSettings } from "@/api/base44Client";
 import { getMode } from "@/components/chat/models";
 import {
+  getIdentityInstruction,
+  getIdentityReply,
+  IMAGE_MODELS,
+  IMAGE_RATIOS,
+  IMAGE_STYLES,
+  imageDimensions,
+  isIdentityQuestion,
+  LOXAI_IDENTITY,
+  LOVABLE_IMAGE_MODEL,
+  LOVABLE_TEXT_MODEL,
+} from "@/lib/ai-contract";
+import {
   addTokenUsage,
   estimateTokens,
   getTodayTokenUsage,
@@ -8,38 +20,30 @@ import {
   todayKeyIstanbul,
 } from "@/lib/usage";
 
-export { addTokenUsage, estimateTokens, getTodayTokenUsage, resetTodayTokenUsage, todayKeyIstanbul };
-
-export const IMAGE_STYLES = [
-  { id: "none", suffix: "" },
-  { id: "realistic", suffix: "photorealistic, ultra detailed, natural lighting, 8k photography" },
-  { id: "cinematic", suffix: "cinematic lighting, dramatic composition, film still, depth of field" },
-  { id: "digital_art", suffix: "digital art, vibrant colors, crisp illustration, artstation quality" },
-  { id: "anime", suffix: "modern anime style, clean lineart, rich colors, studio quality" },
-  { id: "3d_render", suffix: "3d render, octane render, global illumination, soft shadows, polished" },
-  { id: "minimal_logo", suffix: "minimalist vector logo, clean geometric shapes, centered on solid background" },
-  { id: "pixel_art", suffix: "pixel art, retro 16-bit aesthetic, crisp edges, charming palette" },
-  { id: "watercolor", suffix: "watercolor painting, soft brushstrokes, textured paper, artistic" },
-];
-
-export const IMAGE_RATIOS = [
-  { id: "1:1", label: "1:1", width: 1024, height: 1024 },
-  { id: "16:9", label: "16:9", width: 1280, height: 720 },
-  { id: "9:16", label: "9:16", width: 720, height: 1280 },
-  { id: "4:3", label: "4:3", width: 1024, height: 768 },
-];
-
-export const IMAGE_MODELS = [
-  { id: "flux", label: "Flux" },
-  { id: "turbo", label: "Turbo" },
-  { id: "flux-realism", label: "Realism" },
-  { id: "flux-anime", label: "Anime" },
-];
+export {
+  addTokenUsage,
+  estimateTokens,
+  getTodayTokenUsage,
+  resetTodayTokenUsage,
+  todayKeyIstanbul,
+  IMAGE_MODELS,
+  IMAGE_RATIOS,
+  IMAGE_STYLES,
+  LOXAI_IDENTITY,
+  LOVABLE_IMAGE_MODEL,
+  LOVABLE_TEXT_MODEL,
+};
 
 function hasCustomApi(settings) {
   const base = settings?.apiBaseUrl?.trim();
   const key = settings?.apiKey?.trim();
   return Boolean(base && key && !base.includes("text.pollinations.ai"));
+}
+
+function getLovableApiBase(settings) {
+  const raw = settings?.lovableApiUrl?.trim();
+  if (!raw) return "";
+  return raw.replace(/\/+$/, "");
 }
 
 function resolveChatEndpoint(settings) {
@@ -58,11 +62,65 @@ function resolveChatEndpoint(settings) {
 }
 
 /**
- * Generates a reply.
- * - If the Admin configured a custom OpenAI-compatible API key (OpenAI, Groq, Gemini,
- *   OpenRouter, Ollama, etc.), calls it enriched with live research & learning memory.
- * - Otherwise (zero-config browser mode), NEVER triggers browser Turnstile 403 errors:
- *   directly returns the live cited research answer blended with Learning Memory!
+ * Calls the streaming NDJSON `/api/chat` contract ported from `Desktop/loxai new lovable`.
+ */
+async function callLovableChatApi({ baseUrl, mode, messages, lang, onProgress }) {
+  const response = await fetch(`${baseUrl}/api/chat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      mode: mode === "coding" ? "coding" : "companion",
+      lang: lang === "en" ? "en" : "tr",
+      messages: messages.map((m) => ({
+        role: m.role === "assistant" ? "assistant" : "user",
+        content: m.content ?? (m.parts || []).map((p) => p.content || p.text || "").join(""),
+      })),
+    }),
+  });
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.error || `API HTTP ${response.status}`);
+  }
+  if (!response.body) throw new Error("Yanıt akışı alınamadı.");
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let pending = "";
+  let answer = "";
+  let complete = false;
+
+  const consume = (line) => {
+    if (!line.trim()) return;
+    const event = JSON.parse(line);
+    if (event.type === "error") throw new Error(event.error);
+    if (event.type === "delta") {
+      answer += event.text;
+      onProgress?.(answer);
+    }
+    if (event.type === "done") complete = true;
+  };
+
+  while (true) {
+    const { value, done } = await reader.read();
+    pending += decoder.decode(value, { stream: !done });
+    const lines = pending.split("\n");
+    pending = lines.pop() || "";
+    lines.forEach(consume);
+    if (done) break;
+  }
+  consume(pending);
+  if (!complete || !answer.trim()) throw new Error("Yanıt tamamlanamadı.");
+  return answer;
+}
+
+/**
+ * Generates a reply using the AI assignments from `Desktop/loxai new lovable`:
+ * 1) Strict identity/developer/model check ("LoxAI" / "Lopixlondrus" / "LoxAI v0.1")
+ * 2) Admin-edited authoritative memory override
+ * 3) Lovable `/api/chat` NDJSON streaming backend (`openai/gpt-6.1-sol`) if configured
+ * 4) Custom OpenAI-compatible API key if configured
+ * 5) Zero-error browser live research + Learning Memory fallback
  */
 export async function generateTextReply({
   mode,
@@ -72,25 +130,53 @@ export async function generateTextReply({
   researchFallback = "",
   memoryContext = "",
   recalledMemories = [],
+  onProgress,
 }) {
-  const settings = getLocalSettings();
+  const lastUserMsg = [...messages].reverse().find((m) => m.role === "user");
+  const lastUserText = lastUserMsg?.content || "";
+
+  // Always respond with exact LoxAI / Lopixlondrus / LoxAI v0.1 identity
+  if (isIdentityQuestion(lastUserText)) {
+    const reply = getIdentityReply(lang);
+    await addTokenUsage(estimateTokens(reply));
+    return reply;
+  }
 
   const adminOverride = recalledMemories.find(
     (m) => m?.edited_by_admin && (m.content || m.summary)
   );
+  if (adminOverride) {
+    const answer = adminOverride.content || adminOverride.summary || "";
+    await addTokenUsage(estimateTokens(answer));
+    return answer;
+  }
 
+  const settings = getLocalSettings();
+
+  // Primary: `loxai new lovable` streaming backend (`/api/chat`, model: openai/gpt-6.1-sol)
+  const lovableBase = getLovableApiBase(settings);
+  if (lovableBase) {
+    try {
+      const answer = await callLovableChatApi({
+        baseUrl: lovableBase,
+        mode,
+        messages,
+        lang,
+        onProgress,
+      });
+      const inputTokens = estimateTokens(messages.map((m) => m.content || "").join(" "));
+      await addTokenUsage(inputTokens + estimateTokens(answer));
+      return answer;
+    } catch {
+      // Gracefully fall back below if the Lovable backend is unreachable or blocked by CORS
+    }
+  }
+
+  // Secondary: Optional custom OpenAI-compatible API key (OpenAI, Groq, OpenRouter, etc.)
   if (hasCustomApi(settings)) {
     const modeDef = getMode(mode);
     const baseSystem = lang === "en" ? modeDef.systemPromptEn : modeDef.systemPromptTr;
-    const extraSections = [];
-
-    if (adminOverride) {
-      extraSections.push(
-        lang === "en"
-          ? `Authoritative admin-edited answer for "${adminOverride.topic}" (prioritize this over web results):\n${adminOverride.content || adminOverride.summary}`
-          : `"${adminOverride.topic}" için yönetici tarafından düzenlenmiş yetkili cevap (web sonuçlarından öncelikli olarak bunu esas al):\n${adminOverride.content || adminOverride.summary}`
-      );
-    }
+    const extraSections = [getIdentityInstruction(lang)];
 
     if (memoryContext) {
       extraSections.push(
@@ -107,10 +193,7 @@ export async function generateTextReply({
       );
     }
 
-    const systemPrompt = extraSections.length
-      ? `${baseSystem}\n\n${extraSections.join("\n\n")}`
-      : baseSystem;
-
+    const systemPrompt = `${baseSystem}\n\n${extraSections.join("\n\n")}`;
     const { url, headers } = resolveChatEndpoint(settings);
 
     try {
@@ -118,7 +201,7 @@ export async function generateTextReply({
         method: "POST",
         headers,
         body: JSON.stringify({
-          model: settings.textModel?.trim() || "gpt-4o-mini",
+          model: settings.textModel?.trim() || LOVABLE_TEXT_MODEL,
           temperature: modeDef.temperature,
           messages: [
             { role: "system", content: systemPrompt },
@@ -152,29 +235,20 @@ export async function generateTextReply({
     }
   }
 
-  // Admin-edited authoritative answer takes priority over live web research
-  if (adminOverride) {
-    const answer = adminOverride.content || adminOverride.summary || "";
-    await addTokenUsage(estimateTokens(answer));
-    return answer;
-  }
-
   // Zero-config, zero-error browser engine: live research + Learning Memory
   if (researchContext) {
     return researchContext;
   }
 
-  // Answer directly from Learning Memory if recalled knowledge matched strongly
   if (recalledMemories.length > 0) {
     const primary = recalledMemories[0];
-    const header = lang === "tr" ? `## ${primary.topic}` : `## ${primary.topic}`;
+    const header = `## ${primary.topic}`;
     const body = primary.content || primary.summary || "";
     const answer = `${header}\n${body}`;
     await addTokenUsage(estimateTokens(answer));
     return answer;
   }
 
-  // Local intent reply (greetings, math, date/time, identity, thanks)
   if (researchFallback) {
     return researchFallback;
   }
@@ -184,9 +258,6 @@ export async function generateTextReply({
     : "I couldn't find a direct source for that query. Try asking with shorter keywords.";
 }
 
-/**
- * Deterministic PRNG for repeatable artworks from a seed.
- */
 function seededRandom(seed) {
   let s = Math.abs(Math.floor(Number(seed) || 1)) % 2147483647;
   if (s === 0) s = 1;
@@ -217,10 +288,6 @@ const STYLE_PALETTES = {
   watercolor: ["#f7f3eb", "#76a8c4", "#e69a8d", "#9cc5a1", "#495867"],
 };
 
-/**
- * Generates a crisp, high-resolution generative artwork entirely in the browser
- * (zero network / Turnstile errors).
- */
 function renderLocalCanvasArtwork({ prompt, style = "digital_art", width = 1024, height = 1024, seed = 1 }) {
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -229,7 +296,6 @@ function renderLocalCanvasArtwork({ prompt, style = "digital_art", width = 1024,
   const rng = seededRandom(seed + hashPrompt(prompt + style));
   const palette = STYLE_PALETTES[style] || STYLE_PALETTES.digital_art;
 
-  // Background gradient
   const grad = ctx.createLinearGradient(0, 0, width, height);
   grad.addColorStop(0, palette[0]);
   grad.addColorStop(0.55, palette[1]);
@@ -273,7 +339,6 @@ function renderLocalCanvasArtwork({ prompt, style = "digital_art", width = 1024,
     ctx.stroke();
     ctx.restore();
   } else {
-    // Ambient glowing orbs
     const orbCount = style === "watercolor" ? 18 : 10;
     for (let i = 0; i < orbCount; i++) {
       const x = rng() * width;
@@ -290,7 +355,6 @@ function renderLocalCanvasArtwork({ prompt, style = "digital_art", width = 1024,
       ctx.fill();
     }
 
-    // Layered horizon / geometric silhouettes
     ctx.globalAlpha = 0.22;
     for (let layer = 0; layer < 4; layer++) {
       ctx.fillStyle = palette[Math.min(palette.length - 1, layer)];
@@ -306,7 +370,6 @@ function renderLocalCanvasArtwork({ prompt, style = "digital_art", width = 1024,
       ctx.fill();
     }
 
-    // Fine floating accents
     ctx.globalAlpha = 0.65;
     for (let i = 0; i < 42; i++) {
       ctx.fillStyle = palette[2 + Math.floor(rng() * (palette.length - 2))];
@@ -320,7 +383,6 @@ function renderLocalCanvasArtwork({ prompt, style = "digital_art", width = 1024,
     ctx.globalAlpha = 1;
   }
 
-  // Subtle dark footer vignette + prompt caption
   const footerGrad = ctx.createLinearGradient(0, height * 0.72, 0, height);
   footerGrad.addColorStop(0, "transparent");
   footerGrad.addColorStop(1, "rgba(0,0,0,0.68)");
@@ -335,28 +397,32 @@ function renderLocalCanvasArtwork({ prompt, style = "digital_art", width = 1024,
 
   ctx.fillStyle = "#b7ff2a";
   ctx.font = `700 ${Math.round(Math.min(width, height) * 0.022)}px ui-monospace, monospace`;
-  ctx.fillText(`LOXAI STUDIO · ${style.toUpperCase().replace("_", " ")}`, Math.round(width * 0.05), Math.round(height * 0.875));
+  ctx.fillText(
+    `${LOXAI_IDENTITY.model.toUpperCase()} STUDIO · ${style.toUpperCase().replace("_", " ")}`,
+    Math.round(width * 0.05),
+    Math.round(height * 0.875)
+  );
 
   return canvas.toDataURL("image/png");
 }
 
 /**
- * Generates an image.
- * - If the Admin configured a custom OpenAI-compatible Images API key, calls it.
- * - Otherwise renders a crisp high-res artwork locally via HTML5 Canvas Studio
- *   so users never see Turnstile 403 connection errors!
+ * Generates an image using the AI contract from `Desktop/loxai new lovable`:
+ * 1) Lovable `/api/image` backend (`openai/gpt-image-2.5-sunburst`) if configured
+ * 2) Custom OpenAI-compatible `/images/generations` endpoint if configured
+ * 3) Zero-error local Canvas Generative Art Studio fallback
  */
 export async function generateImage({
   prompt,
-  style = "digital_art",
+  style = "realistic",
   ratio = "1:1",
-  model = "flux",
+  model = LOVABLE_IMAGE_MODEL,
   seed = null,
 }) {
   const cleanPrompt = String(prompt || "").trim();
   if (!cleanPrompt) throw new Error("Lütfen bir görsel tarifi yaz.");
 
-  const ratioDef = IMAGE_RATIOS.find((r) => r.id === ratio) || IMAGE_RATIOS[0];
+  const ratioDef = imageDimensions(ratio);
   const styleDef = IMAGE_STYLES.find((s) => s.id === style) || IMAGE_STYLES[0];
   const activeSeed = seed ?? Math.floor(Math.random() * 9999999);
   const enhancedPrompt = styleDef.suffix
@@ -364,18 +430,44 @@ export async function generateImage({
     : `${cleanPrompt}, high quality, detailed`;
 
   const settings = getLocalSettings();
+
+  // Primary: `loxai new lovable` image endpoint (`/api/image`, model: openai/gpt-image-2.5-sunburst)
+  const lovableBase = getLovableApiBase(settings);
+  if (lovableBase) {
+    try {
+      const response = await fetch(`${lovableBase}/api/image`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: cleanPrompt, style, ratio }),
+      });
+      if (response.ok) {
+        const data = await response.json();
+        if (data?.imageUrl) {
+          await addTokenUsage(450);
+          return {
+            imageUrl: data.imageUrl,
+            enhancedPrompt: data.enhancedPrompt || enhancedPrompt,
+            seed: activeSeed,
+            width: data.width || ratioDef.width,
+            height: data.height || ratioDef.height,
+            ratio: data.ratio || ratio,
+            model: data.model || LOVABLE_IMAGE_MODEL,
+            style: data.style || style,
+          };
+        }
+      }
+    } catch {
+      // Fall through cleanly
+    }
+  }
+
+  // Secondary: Optional custom OpenAI-compatible Images API
   if (hasCustomApi(settings)) {
     try {
       const customBase = settings.apiBaseUrl.trim().replace(/\/+$/, "");
       const imgEndpoint = customBase.endsWith("/images/generations")
         ? customBase
         : `${customBase.replace(/\/chat\/completions$/, "")}/images/generations`;
-      const size =
-        ratio === "16:9"
-          ? "1792x1024"
-          : ratio === "9:16"
-            ? "1024x1792"
-            : "1024x1024";
       const res = await fetch(imgEndpoint, {
         method: "POST",
         headers: {
@@ -385,7 +477,7 @@ export async function generateImage({
         body: JSON.stringify({
           prompt: enhancedPrompt,
           n: 1,
-          size,
+          size: `${ratioDef.width}x${ratioDef.height}`,
         }),
       });
       if (res.ok) {
@@ -401,7 +493,7 @@ export async function generateImage({
             seed: activeSeed,
             width: ratioDef.width,
             height: ratioDef.height,
-            ratio: ratioDef.id,
+            ratio,
             model: "api",
             style,
           };
@@ -428,8 +520,8 @@ export async function generateImage({
     seed: activeSeed,
     width: ratioDef.width,
     height: ratioDef.height,
-    ratio: ratioDef.id,
-    model: model ? `studio-${model}` : "studio",
+    ratio,
+    model: model || LOXAI_IDENTITY.model,
     style,
   };
 }
