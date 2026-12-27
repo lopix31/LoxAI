@@ -116,11 +116,14 @@ echo ========================================================
 echo   BASARILI! LoxAI dosyalari GitHub'a yuklendi.
 echo   Depo: %CURRENT_REMOTE%
 echo   Branch: %BRANCH%
+echo ========================================================
+echo.
+
+echo [KONTROL] Canli GitHub Pages durumu kontrol ediliyor...
+powershell -NoProfile -Command "$u='%CURRENT_REMOTE%'; if($u -match 'github\.com[:/]([^/]+)/([^/.]+)(?:\.git)?$'){ $o=$Matches[1]; $r=$Matches[2]; $pagesUrl=if($r -ieq ($o+'.github.io')){'https://'+$o+'.github.io/'}else{'https://'+$o+'.github.io/'+$r+'/'}; $settingsUrl='https://github.com/'+$o+'/'+$r+'/settings/pages'; Write-Host ('  Site URL: ' + $pagesUrl); try { $resp=Invoke-WebRequest -Uri ($pagesUrl+'?nocache='+[guid]::NewGuid()) -UseBasicParsing -TimeoutSec 10; if($resp.Content -match '/src/main\.jsx'){ Write-Host '  [UYARI] Site su an ham kaynak kodu (/src/main.jsx) sunuyor!' -ForegroundColor Yellow; Write-Host '  Settings -> Pages -> Source secenegini GitHub Actions yapin.' -ForegroundColor Yellow; Start-Process $settingsUrl } else { Write-Host '  [OK] Canli site derlenmis surumu yayinliyor.' -ForegroundColor Green } } catch { Write-Host '  [BILGI] Pages henuz aktif degil veya build suruyor (1-2 dk bekleyin).' -ForegroundColor Yellow; Write-Host ('  Ayarlar: ' + $settingsUrl) } }"
 echo.
 echo   GitHub Actions otomatik build ve Pages yayinini baslatir.
-echo   (Ilk seferde: GitHub -^> Settings -^> Pages -^> Source:
-echo    "GitHub Actions" secenegini aktif edin.)
-echo ========================================================
+echo   (Ilk seferde: Settings -^> Pages -^> Source: "GitHub Actions")
 echo.
 goto END
 

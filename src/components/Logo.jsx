@@ -5,7 +5,7 @@ export function LoxLogo({ compact = false, showTagline = false, className }) {
     <div className={cn("flex items-center gap-2.5", className)}>
       <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-brand shadow-[0_0_24px_rgba(183,255,42,0.18)]">
         <img
-          src="/favicon.png"
+          src={`${import.meta.env.BASE_URL || "/"}favicon.png`}
           alt="LoxAI"
           className="h-7 w-7 object-contain brightness-0"
         />

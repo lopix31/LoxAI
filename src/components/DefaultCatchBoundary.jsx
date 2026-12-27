@@ -19,7 +19,7 @@ export function DefaultCatchBoundary({ error, reset }) {
               Tekrar dene
             </Button>
           )}
-          <Button onClick={() => { window.location.href = "/"; }}>Ana sayfaya dön</Button>
+          <Button onClick={() => { window.location.href = import.meta.env.BASE_URL || "/"; }}>Ana sayfaya dön</Button>
         </div>
       </div>
     </div>
