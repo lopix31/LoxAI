@@ -21,7 +21,7 @@ import {
   hasExternalTextBackend,
   LOVABLE_IMAGE_MODEL,
 } from "@/lib/ai";
-import { stopLocalGeneration } from "@/lib/localLlm";
+import { getLocalLlmState, stopLocalGeneration, subscribeLocalLlm } from "@/lib/localLlm";
 import { researchTopic } from "@/lib/researcher";
 import {
   deriveTopic,
@@ -62,7 +62,10 @@ export default function TextThread({
   const [busy, setBusy] = useState(false);
   const [phase, setPhase] = useState("");
   const [streamingText, setStreamingText] = useState("");
+  const [llmState, setLlmState] = useState(getLocalLlmState);
   const [tokens, setTokens] = useState(null);
+
+  useEffect(() => subscribeLocalLlm(setLlmState), []);
   const [copiedId, setCopiedId] = useState(null);
   const [showScrollBtn, setShowScrollBtn] = useState(false);
   const [lightbox, setLightbox] = useState(null);
@@ -523,7 +526,13 @@ export default function TextThread({
                 ) : (
                   <div className="flex items-center gap-2 rounded-2xl rounded-tl-sm border border-border bg-panel/85 px-4 py-3 text-xs text-muted-foreground">
                     <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
-                    <span>{phase || t("chat.thinking")}</span>
+                    <span>
+                      {llmState.status === "loading" && lang !== "en"
+                        ? `İlk kullanışta tarayıcınıza LoxAI'ın modeli indirilir${llmState.progress > 0 ? ` (%${llmState.progress})` : "…"}`
+                        : llmState.status === "loading"
+                          ? `On first use, LoxAI's model is downloaded to your browser${llmState.progress > 0 ? ` (${llmState.progress}%)` : "…"}`
+                          : phase || t("chat.thinking")}
+                    </span>
                   </div>
                 )}
               </div>

@@ -59,7 +59,9 @@ export default function LocalModelBar({ hidden = false }) {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2 text-[11px]">
                   <span className="truncate text-foreground">
-                    {isTr ? `${meta.label} indiriliyor` : `Loading ${meta.label}`}{" "}
+                    {isTr
+                      ? "İlk kullanışta tarayıcınıza LoxAI'ın modeli indirilir"
+                      : "On first use, LoxAI's model is downloaded to your browser"}{" "}
                     {llm.progress > 0 ? `%${llm.progress}` : "…"}
                   </span>
                   {llm.totalBytes > 0 && (
@@ -84,8 +86,8 @@ export default function LocalModelBar({ hidden = false }) {
             <span className="flex items-center gap-1.5 truncate text-muted-foreground">
               <Cpu className="h-3.5 w-3.5 shrink-0 text-primary" />
               {isTr
-                ? `Gerçek yerel AI (${meta.label}, ${meta.sizeLabel}) — API yok, ilk mesajda indirilir ve offline çalışır.`
-                : `Real local AI (${meta.label}, ${meta.sizeLabel}) — no API key, downloads once & runs offline.`}
+                ? `İlk kullanışta tarayıcınıza LoxAI'ın modeli indirilir (${meta.sizeLabel}).`
+                : `On first use, LoxAI's model is downloaded to your browser (${meta.sizeLabel}).`}
             </span>
           )}
         </div>

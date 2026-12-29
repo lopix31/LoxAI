@@ -250,26 +250,24 @@ export async function generateTextReply({
     content: m.content ?? (m.parts || []).map((p) => p.content || p.text || "").join(""),
   }));
 
-  // Keep prompt compact for small local models while retaining exact identity & helpful memory
+  // Keep system prompt crisp & concise for local 1.5B models (long prompts hurt small LLM quality)
   const localSystemParts = [
-    baseSystem,
-    getIdentityInstruction(lang),
     lang === "en"
-      ? "Write direct, accurate answers. For coding requests, always write clean runnable code inside Markdown code blocks."
-      : "Doğrudan, net ve doğru yanıtlar ver. Kod istendiğinde mutlaka Markdown kod blokları içinde çalışır kod yaz.",
+      ? "You are LoxAI (model LoxAI v0.1), developed by Lopixlondrus. Reply clearly, naturally, and concisely in English. Use Markdown code blocks for code."
+      : "Sen LoxAI (model: LoxAI v0.1), Lopixlondrus tarafından geliştirilen yardımsever bir yapay zeka asistanısın. Düzgün, doğal ve net Türkçe konuş. Kod istendiğinde Markdown kod blokları kullan.",
   ];
   if (memoryContext) {
     localSystemParts.push(
       lang === "en"
-        ? `Memory:\n${memoryContext.slice(0, 500)}`
-        : `Bellek:\n${memoryContext.slice(0, 500)}`
+        ? `Memory:\n${memoryContext.slice(0, 350)}`
+        : `Bellek:\n${memoryContext.slice(0, 350)}`
     );
   }
   if (cleanResearchRef) {
     localSystemParts.push(
       lang === "en"
-        ? `Reference:\n${cleanResearchRef.slice(0, 600)}`
-        : `Kaynak notu:\n${cleanResearchRef.slice(0, 600)}`
+        ? `Reference:\n${cleanResearchRef.slice(0, 450)}`
+        : `Kaynak notu:\n${cleanResearchRef.slice(0, 450)}`
     );
   }
 
@@ -278,7 +276,7 @@ export async function generateTextReply({
     ...recentHistory,
   ];
 
-  // Return fast local math/time/greeting replies instantly without loading 460MB first
+  // Return fast local math/time/greeting replies instantly without loading model weights first
   if (researchFallback && !researchContext) {
     const isInstantLocal = /^(?:\*\*Sonuç|\*\*Result|Şu anki yerel|Current local|Merhaba! Ben \*\*LoxAI|Hello! I'm \*\*LoxAI|İyiyim,|I'm doing great,|Rica ederim!|You're welcome!|Görüşürüz!|Goodbye!)/i.test(
       researchFallback.trim()
@@ -291,8 +289,8 @@ export async function generateTextReply({
   const answer = await generateWithLocalLlm({
     modelId: getSavedLocalModelId(),
     messages: localMessages,
-    maxNewTokens: mode === "coding" ? 768 : 512,
-    temperature: modeDef.temperature,
+    maxNewTokens: mode === "coding" ? 640 : 384,
+    temperature: mode === "coding" ? 0.3 : 0.5,
     onProgress,
   });
 

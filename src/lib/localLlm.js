@@ -1,29 +1,29 @@
-const MODEL_PREF_KEY = "loxai_local_model_id";
+const MODEL_PREF_KEY = "loxai_local_model_id_v2";
 
 export const LOCAL_MODELS = [
   {
-    id: "onnx-community/Qwen2.5-0.5B-Instruct",
-    key: "lite",
-    label: "LoxAI v0.1 Lite",
-    sizeLabel: "~460 MB",
-    descTr: "Hızlı · Tüm bilgisayarlarda çalışır",
-    descEn: "Fast · Runs on almost any device",
-  },
-  {
     id: "onnx-community/Qwen2.5-1.5B-Instruct",
     key: "pro",
-    label: "LoxAI v0.1 Pro",
-    sizeLabel: "~1.2 GB",
-    descTr: "Güçlü Türkçe ve akıl yürütme",
-    descEn: "Stronger Turkish & reasoning",
+    label: "LoxAI v0.1",
+    sizeLabel: "~1.7 GB",
+    descTr: "Önerilen · Akıcı Türkçe ve mantık",
+    descEn: "Recommended · Fluent Turkish & reasoning",
   },
   {
     id: "onnx-community/Qwen2.5-Coder-1.5B-Instruct",
     key: "coder",
     label: "LoxAI v0.1 Coder",
-    sizeLabel: "~1.3 GB",
+    sizeLabel: "~1.8 GB",
     descTr: "Kodlama ve algoritma odaklı",
     descEn: "Specialized for coding",
+  },
+  {
+    id: "onnx-community/Qwen2.5-0.5B-Instruct",
+    key: "lite",
+    label: "LoxAI v0.1 Lite",
+    sizeLabel: "~488 MB",
+    descTr: "Çok hafif (Türkçe kalitesi daha düşük)",
+    descEn: "Ultra light (lower Turkish quality)",
   },
 ];
 

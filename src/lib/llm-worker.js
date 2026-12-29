@@ -5,7 +5,7 @@ import {
   TextStreamer,
 } from "@huggingface/transformers";
 
-// Always download from Hugging Face Hub and cache locally in browser Cache API / IndexedDB
+// Download from Hugging Face Hub and cache locally in browser Cache API / IndexedDB
 env.allowLocalModels = false;
 env.useBrowserCache = true;
 
@@ -13,34 +13,31 @@ let tokenizer = null;
 let model = null;
 let loadedModelId = null;
 let activeDevice = "wasm";
-let activeDtype = "q8";
+let activeDtype = "q4";
 let abortRequested = false;
 
 async function detectDeviceAndDtype(modelId) {
   let hasWebGpu = false;
-  let hasF16 = false;
   try {
     if (typeof navigator !== "undefined" && navigator.gpu) {
       const adapter = await navigator.gpu.requestAdapter();
-      if (adapter) {
-        hasWebGpu = true;
-        hasF16 = adapter.features?.has?.("shader-f16") ?? false;
-      }
+      hasWebGpu = Boolean(adapter);
     }
   } catch {
     hasWebGpu = false;
-    hasF16 = false;
   }
 
+  // IMPORTANT: Avoid `q4f16` on consumer GPUs in Chrome/Opera GX — FP16 activations
+  // frequently overflow/corrupt logits into gibberish repetition loops.
+  // Use `q4` (4-bit weights + FP32 activations) on WebGPU for clean output!
   if (hasWebGpu) {
     return {
       device: "webgpu",
-      dtype: hasF16 ? "q4f16" : "q4",
+      dtype: "q4",
     };
   }
 
-  // CPU/WASM fallback: Qwen2.5-0.5B uses compact single-file q8 (~488 MB);
-  // 1.5B models use q4 on CPU to stay within browser memory limits.
+  // CPU/WASM fallback: `q8` for 0.5B (compact & accurate), `q4` for 1.5B to save RAM.
   const isSmall = /0\.5B/i.test(modelId);
   return {
     device: "wasm",
@@ -50,6 +47,20 @@ async function detectDeviceAndDtype(modelId) {
 
 function sendProgress(payload) {
   self.postMessage({ type: "progress", ...payload });
+}
+
+function stripSpecialArtifacts(text = "") {
+  return String(text)
+    .replace(/<\|im_end\|>/g, "")
+    .replace(/<\|endoftext\|>/g, "")
+    .replace(/<\|im_start\|>(?:assistant|user|system)?/g, "");
+}
+
+function hasRepetitionLoop(text = "") {
+  if (text.length < 48) return false;
+  const tail = text.slice(-96);
+  // Detect short phrase repeating 3+ times at the end (e.g. "tam ökim tam ökim tam ökim")
+  return /(.{4,24}?)\1{2,}$/.test(tail);
 }
 
 async function handleLoad(modelId) {
@@ -63,7 +74,6 @@ async function handleLoad(modelId) {
     return;
   }
 
-  // Dispose previous model before loading a different one
   if (model && typeof model.dispose === "function") {
     try {
       await model.dispose();
@@ -133,7 +143,6 @@ async function handleLoad(modelId) {
       progress_callback: onProgress,
     });
   } catch (err) {
-    // Graceful WebGPU -> WASM fallback if GPU driver rejects shaders or runs out of VRAM
     if (activeDevice === "webgpu") {
       activeDevice = "wasm";
       activeDtype = /0\.5B/i.test(modelId) ? "q8" : "q4";
@@ -163,7 +172,7 @@ async function handleLoad(modelId) {
   });
 }
 
-async function handleGenerate({ id, messages, maxNewTokens = 512, temperature = 0.65 }) {
+async function handleGenerate({ id, messages, maxNewTokens = 384, temperature = 0.5 }) {
   if (!model || !tokenizer) {
     self.postMessage({ type: "error", id, error: "Yerel model henüz yüklenmedi." });
     return;
@@ -178,27 +187,45 @@ async function handleGenerate({ id, messages, maxNewTokens = 512, temperature = 
     });
 
     let fullText = "";
+    const eosIds = [tokenizer.eos_token_id, 151645, 151643].filter(
+      (v, i, arr) => Number.isInteger(v) && arr.indexOf(v) === i
+    );
+
     const streamer = new TextStreamer(tokenizer, {
       skip_prompt: true,
       skip_special_tokens: true,
       callback_function: (text) => {
         if (abortRequested) return;
-        fullText += text;
-        self.postMessage({ type: "delta", id, text, fullText });
+        const cleanChunk = stripSpecialArtifacts(text);
+        if (!cleanChunk) return;
+        fullText += cleanChunk;
+        if (hasRepetitionLoop(fullText)) {
+          abortRequested = true;
+          return;
+        }
+        self.postMessage({ type: "delta", id, text: cleanChunk, fullText });
       },
     });
 
+    // Safe sampling tuned to Qwen2.5's official generation_config.json
+    // (top_k=20, top_p=0.8, repetition_penalty=1.15, no_repeat_ngram_size=3)
+    const safeTemp = Math.max(0.2, Math.min(0.6, Number(temperature) || 0.5));
     await model.generate({
       ...inputs,
       max_new_tokens: maxNewTokens,
-      do_sample: temperature > 0,
-      temperature: Math.max(0.05, Math.min(1.2, temperature)),
-      top_p: 0.9,
-      repetition_penalty: 1.08,
+      do_sample: true,
+      temperature: safeTemp,
+      top_k: 20,
+      top_p: 0.8,
+      repetition_penalty: 1.15,
+      no_repeat_ngram_size: 3,
+      eos_token_id: eosIds.length ? eosIds : undefined,
+      pad_token_id: tokenizer.pad_token_id ?? 151643,
       streamer,
     });
 
-    self.postMessage({ type: "done", id, text: fullText.trim(), aborted: abortRequested });
+    const finalText = stripSpecialArtifacts(fullText).trim();
+    self.postMessage({ type: "done", id, text: finalText, aborted: abortRequested });
   } catch (err) {
     self.postMessage({
       type: "error",
