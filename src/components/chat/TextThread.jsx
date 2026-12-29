@@ -18,8 +18,10 @@ import {
   generateImage,
   generateTextReply,
   getTodayTokenUsage,
+  hasExternalTextBackend,
   LOVABLE_IMAGE_MODEL,
 } from "@/lib/ai";
+import { stopLocalGeneration } from "@/lib/localLlm";
 import { researchTopic } from "@/lib/researcher";
 import {
   deriveTopic,
@@ -33,6 +35,7 @@ import {
 import { useI18n } from "@/lib/i18n";
 import EmptyChat from "@/components/chat/EmptyChat";
 import Composer from "@/components/chat/Composer";
+import LocalModelBar from "@/components/chat/LocalModelBar";
 import { MarkdownContent } from "@/components/MarkdownContent";
 import {
   Dialog,
@@ -58,6 +61,7 @@ export default function TextThread({
   const [messages, setMessages] = useState(initialMessages);
   const [busy, setBusy] = useState(false);
   const [phase, setPhase] = useState("");
+  const [streamingText, setStreamingText] = useState("");
   const [tokens, setTokens] = useState(null);
   const [copiedId, setCopiedId] = useState(null);
   const [showScrollBtn, setShowScrollBtn] = useState(false);
@@ -200,8 +204,9 @@ export default function TextThread({
       const researchContext = researchResult?.sources?.length ? researchResult.text : "";
       const researchSources = researchResult?.sources || [];
 
-      // Step 3: Print / Respond to user (supports live NDJSON streaming from Lovable backend)
+      // Step 3: Print / Respond to user (supports live token streaming from local LLM or Lovable backend)
       setPhase(t("chat.thinking"));
+      setStreamingText("");
       const answer = await generateTextReply({
         mode,
         messages: nextHistory
@@ -212,8 +217,9 @@ export default function TextThread({
         researchFallback: researchResult?.text || "",
         memoryContext,
         recalledMemories,
-        onProgress: (partial) => setPhase(partial),
+        onProgress: (partial) => setStreamingText(partial),
       });
+      setStreamingText("");
 
       const savedAssistant = await db.entities.Message.create({
         conversation_id: activeId,
@@ -301,6 +307,7 @@ export default function TextThread({
     } finally {
       setBusy(false);
       setPhase("");
+      setStreamingText("");
     }
   }
 
@@ -316,6 +323,7 @@ export default function TextThread({
     } finally {
       setBusy(false);
       setPhase("");
+      setStreamingText("");
     }
   }
 
@@ -495,10 +503,29 @@ export default function TextThread({
                 <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand text-xs font-extrabold text-brand-foreground">
                   L
                 </div>
-                <div className="flex items-center gap-2 rounded-2xl rounded-tl-sm border border-border bg-panel/85 px-4 py-3 text-xs text-muted-foreground">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
-                  <span>{phase || t("chat.thinking")}</span>
-                </div>
+                {streamingText ? (
+                  <div className="max-w-[85%] rounded-2xl rounded-tl-sm border border-primary/25 bg-panel/90 px-4 py-3 text-foreground sm:max-w-[78%]">
+                    <MarkdownContent content={streamingText} />
+                    <div className="mt-2 flex items-center justify-between gap-3 border-t border-border/50 pt-1.5 text-[10.5px] text-muted-foreground">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
+                        LoxAI v0.1 üretiyor…
+                      </span>
+                      <button
+                        type="button"
+                        onClick={stopLocalGeneration}
+                        className="rounded-md border border-border px-2 py-0.5 text-[10.5px] font-medium hover:border-destructive/40 hover:text-destructive"
+                      >
+                        Durdur
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2 rounded-2xl rounded-tl-sm border border-border bg-panel/85 px-4 py-3 text-xs text-muted-foreground">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+                    <span>{phase || t("chat.thinking")}</span>
+                  </div>
+                )}
               </div>
             )}
             <div ref={endRef} />
@@ -516,6 +543,8 @@ export default function TextThread({
           <ArrowDown className="h-4 w-4" />
         </button>
       )}
+
+      <LocalModelBar hidden={hasExternalTextBackend()} />
 
       <Composer
         onSend={handleSend}

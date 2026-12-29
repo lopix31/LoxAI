@@ -6,6 +6,12 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
   base: process.env.VITE_BASE_PATH || "/",
   plugins: [react(), tailwindcss()],
+  worker: {
+    format: "es",
+  },
+  optimizeDeps: {
+    exclude: ["@huggingface/transformers"],
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

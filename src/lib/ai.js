@@ -1,5 +1,6 @@
 import { getLocalSettings } from "@/api/base44Client";
 import { getMode } from "@/components/chat/models";
+import { generateWithLocalLlm, getSavedLocalModelId } from "@/lib/localLlm";
 import {
   getIdentityInstruction,
   getIdentityReply,
@@ -114,13 +115,18 @@ async function callLovableChatApi({ baseUrl, mode, messages, lang, onProgress })
   return answer;
 }
 
+export function hasExternalTextBackend() {
+  const settings = getLocalSettings();
+  return Boolean(getLovableApiBase(settings) || hasCustomApi(settings));
+}
+
 /**
- * Generates a reply using the AI assignments from `Desktop/loxai new lovable`:
+ * Generates a reply using real neural inference (zero middleman/search wrapper):
  * 1) Strict identity/developer/model check ("LoxAI" / "Lopixlondrus" / "LoxAI v0.1")
  * 2) Admin-edited authoritative memory override
  * 3) Lovable `/api/chat` NDJSON streaming backend (`openai/gpt-6.1-sol`) if configured
  * 4) Custom OpenAI-compatible API key if configured
- * 5) Zero-error browser live research + Learning Memory fallback
+ * 5) REAL in-browser `LoxAI v0.1` LLM (`@huggingface/transformers`, WebGPU/WASM, offline-capable!)
  */
 export async function generateTextReply({
   mode,
@@ -152,6 +158,29 @@ export async function generateTextReply({
   }
 
   const settings = getLocalSettings();
+  const modeDef = getMode(mode);
+  const baseSystem = lang === "en" ? modeDef.systemPromptEn : modeDef.systemPromptTr;
+  const extraSections = [getIdentityInstruction(lang)];
+
+  const cleanResearchRef = String(researchContext || "")
+    .replace(/^>\s*\*\*(?:Bilgi|Note):\*\*[^\n]*\n*/gim, "")
+    .trim();
+
+  if (memoryContext) {
+    extraSections.push(
+      lang === "en"
+        ? `Relevant knowledge from LoxAI Learning Memory (use naturally if helpful):\n${memoryContext}`
+        : `LoxAI Öğrenme Belleğindeki ilgili bilgiler (faydalıysa doğal şekilde kullan):\n${memoryContext}`
+    );
+  }
+  if (cleanResearchRef) {
+    extraSections.push(
+      lang === "en"
+        ? `Optional verified reference notes for this question:\n${cleanResearchRef}`
+        : `Bu soru için isteğe bağlı doğrulama notları:\n${cleanResearchRef}`
+    );
+  }
+  const systemPrompt = `${baseSystem}\n\n${extraSections.join("\n\n")}`;
 
   // Primary: `loxai new lovable` streaming backend (`/api/chat`, model: openai/gpt-6.1-sol)
   const lovableBase = getLovableApiBase(settings);
@@ -168,32 +197,12 @@ export async function generateTextReply({
       await addTokenUsage(inputTokens + estimateTokens(answer));
       return answer;
     } catch {
-      // Gracefully fall back below if the Lovable backend is unreachable or blocked by CORS
+      // Fall through to custom API or real in-browser LLM
     }
   }
 
   // Secondary: Optional custom OpenAI-compatible API key (OpenAI, Groq, OpenRouter, etc.)
   if (hasCustomApi(settings)) {
-    const modeDef = getMode(mode);
-    const baseSystem = lang === "en" ? modeDef.systemPromptEn : modeDef.systemPromptTr;
-    const extraSections = [getIdentityInstruction(lang)];
-
-    if (memoryContext) {
-      extraSections.push(
-        lang === "en"
-          ? `Relevant knowledge from LoxAI Learning Memory (use naturally if helpful, do not list raw memory entries):\n${memoryContext}`
-          : `LoxAI Öğrenme Belleğindeki ilgili bilgiler (faydalıysa doğal şekilde kullan, ham bellek kayıtlarını listeleme):\n${memoryContext}`
-      );
-    }
-    if (researchContext) {
-      extraSections.push(
-        lang === "en"
-          ? `Live web research results for the user's current question (answer concisely based on these; DO NOT reveal unrelated topics):\n${researchContext}`
-          : `Kullanıcının güncel sorusu için canlı web araştırma sonuçları (bunlara dayanarak net ve doğru yanıt ver; konu dışı ekstra başlıklar dökme):\n${researchContext}`
-      );
-    }
-
-    const systemPrompt = `${baseSystem}\n\n${extraSections.join("\n\n")}`;
     const { url, headers } = resolveChatEndpoint(settings);
 
     try {
@@ -231,31 +240,69 @@ export async function generateTextReply({
         return answer;
       }
     } catch {
-      // Gracefully fall back to live research + learning memory below
+      // Fall through to real in-browser LLM
     }
   }
 
-  // Zero-config, zero-error browser engine: live research + Learning Memory
-  if (researchContext) {
-    return researchContext;
+  // Real local in-browser neural LLM (`@huggingface/transformers`, WebGPU / WASM, offline!)
+  const recentHistory = messages.slice(-10).map((m) => ({
+    role: m.role === "assistant" ? "assistant" : "user",
+    content: m.content ?? (m.parts || []).map((p) => p.content || p.text || "").join(""),
+  }));
+
+  // Keep prompt compact for small local models while retaining exact identity & helpful memory
+  const localSystemParts = [
+    baseSystem,
+    getIdentityInstruction(lang),
+    lang === "en"
+      ? "Write direct, accurate answers. For coding requests, always write clean runnable code inside Markdown code blocks."
+      : "Doğrudan, net ve doğru yanıtlar ver. Kod istendiğinde mutlaka Markdown kod blokları içinde çalışır kod yaz.",
+  ];
+  if (memoryContext) {
+    localSystemParts.push(
+      lang === "en"
+        ? `Memory:\n${memoryContext.slice(0, 500)}`
+        : `Bellek:\n${memoryContext.slice(0, 500)}`
+    );
+  }
+  if (cleanResearchRef) {
+    localSystemParts.push(
+      lang === "en"
+        ? `Reference:\n${cleanResearchRef.slice(0, 600)}`
+        : `Kaynak notu:\n${cleanResearchRef.slice(0, 600)}`
+    );
   }
 
-  if (recalledMemories.length > 0) {
-    const primary = recalledMemories[0];
-    const header = `## ${primary.topic}`;
-    const body = primary.content || primary.summary || "";
-    const answer = `${header}\n${body}`;
-    await addTokenUsage(estimateTokens(answer));
-    return answer;
+  const localMessages = [
+    { role: "system", content: localSystemParts.join("\n\n") },
+    ...recentHistory,
+  ];
+
+  // Return fast local math/time/greeting replies instantly without loading 460MB first
+  if (researchFallback && !researchContext) {
+    const isInstantLocal = /^(?:\*\*Sonuç|\*\*Result|Şu anki yerel|Current local|Merhaba! Ben \*\*LoxAI|Hello! I'm \*\*LoxAI|İyiyim,|I'm doing great,|Rica ederim!|You're welcome!|Görüşürüz!|Goodbye!)/i.test(
+      researchFallback.trim()
+    );
+    if (isInstantLocal) {
+      return researchFallback;
+    }
   }
 
-  if (researchFallback) {
-    return researchFallback;
+  const answer = await generateWithLocalLlm({
+    modelId: getSavedLocalModelId(),
+    messages: localMessages,
+    maxNewTokens: mode === "coding" ? 768 : 512,
+    temperature: modeDef.temperature,
+    onProgress,
+  });
+
+  if (!answer || !answer.trim()) {
+    throw new Error("Yerel model boş yanıt döndürdü.");
   }
 
-  return lang === "tr"
-    ? "Bu konuda doğrudan bir kaynak bulamadım. Daha kısa bir anahtar kelimeyle tekrar sorabilirsin."
-    : "I couldn't find a direct source for that query. Try asking with shorter keywords.";
+  const inputTokens = estimateTokens(localMessages.map((m) => m.content).join(" "));
+  await addTokenUsage(inputTokens + estimateTokens(answer));
+  return answer.trim();
 }
 
 function seededRandom(seed) {
