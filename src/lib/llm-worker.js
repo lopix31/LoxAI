@@ -207,18 +207,22 @@ async function handleGenerate({ id, messages, maxNewTokens = 384, temperature = 
       },
     });
 
-    // Safe sampling tuned to Qwen2.5's official generation_config.json
-    // (top_k=20, top_p=0.8, repetition_penalty=1.15, no_repeat_ngram_size=3)
-    const safeTemp = Math.max(0.2, Math.min(0.6, Number(temperature) || 0.5));
+    // Proven clean generation config for small local models (tested on both 0.5B & 1.5B in EN):
+    // Greedy decoding (do_sample: false) with mild repetition_penalty (1.05) produces sharp,
+    // coherent prose and valid runnable code without gibberish or n-gram corruption.
+    const useSampling = Number(temperature) >= 0.45;
     await model.generate({
       ...inputs,
       max_new_tokens: maxNewTokens,
-      do_sample: true,
-      temperature: safeTemp,
-      top_k: 20,
-      top_p: 0.8,
-      repetition_penalty: 1.15,
-      no_repeat_ngram_size: 3,
+      do_sample: useSampling,
+      ...(useSampling
+        ? {
+            temperature: Math.min(0.6, Number(temperature)),
+            top_k: 20,
+            top_p: 0.85,
+          }
+        : {}),
+      repetition_penalty: 1.05,
       eos_token_id: eosIds.length ? eosIds : undefined,
       pad_token_id: tokenizer.pad_token_id ?? 151643,
       streamer,

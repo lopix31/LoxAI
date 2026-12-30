@@ -221,6 +221,7 @@ export default function TextThread({
         memoryContext,
         recalledMemories,
         onProgress: (partial) => setStreamingText(partial),
+        onStatus: (statusMsg) => setPhase(statusMsg),
       });
       setStreamingText("");
 

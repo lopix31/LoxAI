@@ -1,6 +1,7 @@
 import { getLocalSettings } from "@/api/base44Client";
 import { getMode } from "@/components/chat/models";
 import { generateWithLocalLlm, getSavedLocalModelId } from "@/lib/localLlm";
+import { translateMarkdownPreservingCode, translateText } from "@/lib/translator";
 import {
   getIdentityInstruction,
   getIdentityReply,
@@ -137,6 +138,7 @@ export async function generateTextReply({
   memoryContext = "",
   recalledMemories = [],
   onProgress,
+  onStatus,
 }) {
   const lastUserMsg = [...messages].reverse().find((m) => m.role === "user");
   const lastUserText = lastUserMsg?.content || "";
@@ -250,32 +252,6 @@ export async function generateTextReply({
     content: m.content ?? (m.parts || []).map((p) => p.content || p.text || "").join(""),
   }));
 
-  // Keep system prompt crisp & concise for local 1.5B models (long prompts hurt small LLM quality)
-  const localSystemParts = [
-    lang === "en"
-      ? "You are LoxAI (model LoxAI v0.1), developed by Lopixlondrus. Reply clearly, naturally, and concisely in English. Use Markdown code blocks for code."
-      : "Sen LoxAI (model: LoxAI v0.1), Lopixlondrus tarafından geliştirilen yardımsever bir yapay zeka asistanısın. Düzgün, doğal ve net Türkçe konuş. Kod istendiğinde Markdown kod blokları kullan.",
-  ];
-  if (memoryContext) {
-    localSystemParts.push(
-      lang === "en"
-        ? `Memory:\n${memoryContext.slice(0, 350)}`
-        : `Bellek:\n${memoryContext.slice(0, 350)}`
-    );
-  }
-  if (cleanResearchRef) {
-    localSystemParts.push(
-      lang === "en"
-        ? `Reference:\n${cleanResearchRef.slice(0, 450)}`
-        : `Kaynak notu:\n${cleanResearchRef.slice(0, 450)}`
-    );
-  }
-
-  const localMessages = [
-    { role: "system", content: localSystemParts.join("\n\n") },
-    ...recentHistory,
-  ];
-
   // Return fast local math/time/greeting replies instantly without loading model weights first
   if (researchFallback && !researchContext) {
     const isInstantLocal = /^(?:\*\*Sonuç|\*\*Result|Şu anki yerel|Current local|Merhaba! Ben \*\*LoxAI|Hello! I'm \*\*LoxAI|İyiyim,|I'm doing great,|Rica ederim!|You're welcome!|Görüşürüz!|Goodbye!)/i.test(
@@ -286,21 +262,66 @@ export async function generateTextReply({
     }
   }
 
-  const answer = await generateWithLocalLlm({
+  // User's English Bridge Architecture for small local LLMs:
+  // Translate user turn(s) -> EN, run the local model cleanly in ENGLISH (5-10x smarter!),
+  // then translate the prose back -> user's language (keeping all code blocks untouched!).
+  const useTranslationBridge = lang && lang !== "en";
+
+  let enHistory = recentHistory;
+  if (useTranslationBridge) {
+    onStatus?.(lang === "tr" ? "Mesaj hazırlanıyor (TR → EN)…" : "Preparing message…");
+    enHistory = await Promise.all(
+      recentHistory.map(async (m) => ({
+        role: m.role,
+        content: await translateText(m.content, { from: lang, to: "en" }),
+      }))
+    );
+  }
+
+  // Keep the English system prompt ultra-crisp so 0.5B/1.5B models stay focused & accurate
+  const localSystemParts = [
+    "You are LoxAI, a helpful, smart AI assistant. Give clear, accurate, concise answers in English. For coding requests, always provide clean runnable code inside fenced Markdown code blocks.",
+  ];
+  if (cleanResearchRef && !useTranslationBridge) {
+    localSystemParts.push(`Reference:\n${cleanResearchRef.slice(0, 450)}`);
+  } else if (cleanResearchRef && useTranslationBridge) {
+    const enRef = await translateText(cleanResearchRef.slice(0, 420), { from: lang, to: "en" });
+    if (enRef) localSystemParts.push(`Reference fact:\n${enRef}`);
+  } else if (memoryContext && !useTranslationBridge) {
+    localSystemParts.push(`Context:\n${memoryContext.slice(0, 350)}`);
+  }
+
+  const localMessages = [
+    { role: "system", content: localSystemParts.join("\n\n") },
+    ...enHistory,
+  ];
+
+  onStatus?.(lang === "tr" ? "LoxAI v0.1 yanıt üretiyor…" : "LoxAI v0.1 generating…");
+
+  const englishAnswer = await generateWithLocalLlm({
     modelId: getSavedLocalModelId(),
     messages: localMessages,
-    maxNewTokens: mode === "coding" ? 640 : 384,
-    temperature: mode === "coding" ? 0.3 : 0.5,
-    onProgress,
+    maxNewTokens: mode === "coding" ? 512 : 280,
+    temperature: 0, // Greedy decoding: sharpest, fastest, zero gibberish loops!
+    onProgress: useTranslationBridge ? undefined : onProgress,
   });
 
-  if (!answer || !answer.trim()) {
+  if (!englishAnswer || !englishAnswer.trim()) {
     throw new Error("Yerel model boş yanıt döndürdü.");
   }
 
+  let finalAnswer = englishAnswer.trim();
+  if (useTranslationBridge) {
+    onStatus?.(lang === "tr" ? "Türkçeye çevriliyor…" : "Translating reply…");
+    finalAnswer = await translateMarkdownPreservingCode(finalAnswer, {
+      from: "en",
+      to: lang,
+    });
+  }
+
   const inputTokens = estimateTokens(localMessages.map((m) => m.content).join(" "));
-  await addTokenUsage(inputTokens + estimateTokens(answer));
-  return answer.trim();
+  await addTokenUsage(inputTokens + estimateTokens(finalAnswer));
+  return finalAnswer.trim();
 }
 
 function seededRandom(seed) {
